@@ -19,7 +19,7 @@
 18. [Hiding Table Elements](https://github.com/ragardner/tksheet/wiki#18-hiding-table-elements)
 19. [Cell Text Editor](https://github.com/ragardner/tksheet/wiki#19-cell-text-editor)
 20. [Dropdown Boxes](https://github.com/ragardner/tksheet/wiki#20-dropdown-boxes)
-21. [Check Boxes](hhttps://github.com/ragardner/tksheet/wiki#21-check-boxes)
+21. [Check Boxes](https://github.com/ragardner/tksheet/wiki#21-check-boxes)
 22. [Table Options and Other Functions](https://github.com/ragardner/tksheet/wiki#22-table-options-and-other-functions)
 23. [Example Loading Data from Excel](https://github.com/ragardner/tksheet/wiki#23-example-loading-data-from-excel)
 24. [Example Custom Right Click and Text Editor Functionality](https://github.com/ragardner/tksheet/wiki#24-example-custom-right-click-and-text-editor-functionality)
