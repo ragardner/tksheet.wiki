@@ -24,7 +24,7 @@
 22. [Check Boxes](https://github.com/ragardner/tksheet/wiki#22-check-boxes)
 23. [Table Options and Other Functions](https://github.com/ragardner/tksheet/wiki#23-table-options-and-other-functions)
 24. [Example Loading Data from Excel](https://github.com/ragardner/tksheet/wiki#24-example-loading-data-from-excel)
-25. [Example Custom Right Click and Text Editor Functionality](https://github.com/ragardner/tksheet/wiki#25-example-custom-right-click-and-text-editor-functionality)
+25. [Example Custom Right Click and Text Editor Validation](https://github.com/ragardner/tksheet/wiki#25-example-custom-right-click-and-text-editor-validation)
 26. [Example Displaying Selections](https://github.com/ragardner/tksheet/wiki#26-example-displaying-selections)
 27. [Example List Box](https://github.com/ragardner/tksheet/wiki#27-example-list-box)
 28. [Example Header Dropdown Boxes and Filtering](https://github.com/ragardner/tksheet/wiki#28-example-header-dropdown-boxes-and-filtering)
@@ -327,6 +327,13 @@ delete_row(idx = 0, deselect_all = False, redraw = True)
 ___
 
 ```python
+delete_rows(rows: set = set(), deselect_all = False, redraw = True)
+```
+ - Does not maintain selections.
+
+___
+
+```python
 total_rows(number = None, mod_positions = True, mod_data = True)
 ```
 
@@ -361,6 +368,13 @@ ___
 ```python
 delete_column(idx = 0, deselect_all = False, redraw = True)
 ```
+
+___
+
+```python
+delete_columns(columns: set = set(), deselect_all = False, redraw = True)
+```
+ - Does not maintain selections.
 
 ___
 
