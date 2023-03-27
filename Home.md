@@ -2145,37 +2145,77 @@ app.mainloop()
 
 ## 30 Example Saving tksheet as a csv File
 
-To save tksheet data as a .csv file including headers and index.
+To both load a csv file and save tksheet data as a csv file not including headers and index.
 
 ```python
 from tksheet import Sheet
 import tkinter as tk
+from tkinter import filedialog
 import csv
+from os.path import normpath
+import io
 
 
 class demo(tk.Tk):
     def __init__(self):
         tk.Tk.__init__(self)
+        self.withdraw()
+        self.title("tksheet")
         self.grid_columnconfigure(0, weight = 1)
         self.grid_rowconfigure(0, weight = 1)
         self.frame = tk.Frame(self)
         self.frame.grid_columnconfigure(0, weight = 1)
         self.frame.grid_rowconfigure(0, weight = 1)
         self.sheet = Sheet(self.frame,
-                           data = [[f"Row {r}, Column {c}\nnewline 1\nnewline 2" for c in range(6)] for r in range(21)])
-        self.sheet.enable_bindings()
+                           data = [[f"Row {r}, Column {c}" for c in range(6)] for r in range(21)])
+        self.sheet.enable_bindings("all", "edit_header", "edit_index")
         self.frame.grid(row = 0, column = 0, sticky = "nswe")
         self.sheet.grid(row = 0, column = 0, sticky = "nswe")
-        self.sheet.popup_menu_add_command("Save sheet", self.self.save_sheet)
+        self.sheet.popup_menu_add_command("Open csv", self.open_csv)
+        self.sheet.popup_menu_add_command("Save sheet", self.save_sheet)
+        self.sheet.set_all_cell_sizes_to_text()
+        self.sheet.change_theme("light green")
+        
+        # center the window and unhide
+        self.update_idletasks()
+        w = self.winfo_screenwidth() - 20
+        h = self.winfo_screenheight() - 70
+        size = (900, 500)
+        x = (w/2 - size[0]/2)
+        y = h/2 - size[1]/2
+        self.geometry("%dx%d+%d+%d" % (size + ((w/2 - size[0]/2), h/2 - size[1]/2)))
+        self.deiconify()
 
     def save_sheet(self):
-        with open("new_csv_file.csv", "w", newline = "", encoding = "utf-8") as fh:
-            writer = csv.writer(fh,
-                                dialect = csv.excel,
-                                lineterminator = "\n")
-            for r in self.sheet.yield_sheet_rows(get_header = True, get_index = True):
-                writer.writerow(r)
-        
+        filepath = filedialog.asksaveasfilename(parent = self,
+                                                title = "Save sheet as",
+                                                filetypes = [('CSV File','.csv'),
+                                                             ('TSV File','.tsv')],
+                                                defaultextension = ".csv",
+                                                confirmoverwrite = True)
+        if not filepath or not filepath.lower().endswith((".csv", ".tsv")):
+            return
+        try:
+            with open(normpath(filepath), "w", newline = "", encoding = "utf-8") as fh:
+                writer = csv.writer(fh,
+                                    dialect = csv.excel if filepath.lower().endswith(".csv") else csv.excel_tab,
+                                    lineterminator = "\n")
+                writer.writerows(self.sheet.yield_sheet_rows(get_header = False, get_index = False))
+        except:
+            return
+                
+    def open_csv(self):
+        filepath = filedialog.askopenfilename(parent = self, title = "Select a csv file")
+        if not filepath or not filepath.lower().endswith((".csv", ".tsv")):
+            return
+        try:
+            with open(normpath(filepath), "r") as filehandle:
+                filedata = filehandle.read()
+            self.sheet.set_sheet_data([r for r in csv.reader(io.StringIO(filedata),
+                                                             dialect = csv.Sniffer().sniff(filedata),
+                                                             skipinitialspace = False)])
+        except:
+            return
 
 
 app = demo()
