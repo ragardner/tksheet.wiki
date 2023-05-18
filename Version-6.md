@@ -1395,7 +1395,7 @@ display_columns(columns = None,
                 **kwargs)
 ```
 - `columns` (`int`, `iterable`, `"all"`) are the columns to be displayed, omit the columns to be hidden.
-- Use argument `True` with `all_columns_displayed` to display all columns, however, there's no need to use `False` when `columns` is not `None`.
+- Use argument `True` with `all_columns_displayed` to display all columns, use `False` to display only the columns you've set using the `columns` arg.
 - You can also use the keyword argument `all_displayed` instead of `all_columns_displayed`.
 - Example usage to display all columns: `sheet.display_columns("all")`.
 - Example usage to display specific columns only: `sheet.display_columns([2, 4, 7], all_displayed = False)`.
@@ -1432,7 +1432,7 @@ display_rows(rows = None,
              **kwargs)
 ```
 - `rows` (`int`, `iterable`, `"all"`) are the rows to be displayed, omit the rows to be hidden.
-- Use argument `True` with `all_rows_displayed` to display all rows, however, there's no need to use `False` when `rows` is not `None`.
+- Use argument `True` with `all_rows_displayed` to display all rows, however, use `False` to display only the columns you've set using the `rows` arg.
 - You can also use the keyword argument `all_displayed` instead of `all_rows_displayed`.
 - Example usage to display all rows: `sheet.display_rows("all")`.
 - Example usage to display specific rows only: `sheet.display_rows([2, 4, 7], all_displayed = False)`.
