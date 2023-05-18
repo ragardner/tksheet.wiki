@@ -1,39 +1,39 @@
 # Table of Contents
 
-- [About tksheet](https://github.com/ragardner/tksheet/wiki/Version-7#about-tksheet)
-- [Installation and Requirements](https://github.com/ragardner/tksheet/wiki/Version-7#installation-and-requirements)
-- [Basic Initialization](https://github.com/ragardner/tksheet/wiki/Version-7#basic-initialization)
-- [Initialization Options](https://github.com/ragardner/tksheet/wiki/Version-7#initialization-options)
-- [Header and Index](https://github.com/ragardner/tksheet/wiki/Version-7#header-and-index)
-- [Setting Table Data](https://github.com/ragardner/tksheet/wiki/Version-7#setting-table-data)
-- [Getting Table Data](https://github.com/ragardner/tksheet/wiki/Version-7#getting-table-data)
-- [Bindings and Functionality](https://github.com/ragardner/tksheet/wiki/Version-7#bindings-and-functionality)
-- [Identifying Bound Event Mouse Position](https://github.com/ragardner/tksheet/wiki/Version-7#identifying-bound-event-mouse-position)
-- [Table Colors](https://github.com/ragardner/tksheet/wiki/Version-7#table-colors)
-- [Highlighting Cells](https://github.com/ragardner/tksheet/wiki/Version-7#highlighting-cells)
-- [Text Font and Alignment](https://github.com/ragardner/tksheet/wiki/Version-7#text-font-and-alignment)
-- [Row Heights and Column Widths](https://github.com/ragardner/tksheet/wiki/Version-7#row-heights-and-column-widths)
-- [Getting Selected Cells](https://github.com/ragardner/tksheet/wiki/Version-7#getting-selected-cells)
-- [Modifying Selected Cells](https://github.com/ragardner/tksheet/wiki/Version-7#modifying-selected-cells)
-- [Modifying and Getting Scroll Positions](https://github.com/ragardner/tksheet/wiki/Version-7#modifying-and-getting-scroll-positions)
-- [Readonly Cells](https://github.com/ragardner/tksheet/wiki/Version-7#readonly-cells)
-- [Hiding Columns](https://github.com/ragardner/tksheet/wiki/Version-7#hiding-columns)
-- [Hiding Rows](https://github.com/ragardner/tksheet/wiki/Version-7#hiding-rows)
-- [Hiding Table Elements](https://github.com/ragardner/tksheet/wiki/Version-7#hiding-table-elements)
-- [Cell Text Editor](https://github.com/ragardner/tksheet/wiki/Version-7#cell-text-editor)
-- [Dropdown Boxes](https://github.com/ragardner/tksheet/wiki/Version-7#dropdown-boxes)
-- [Check Boxes](https://github.com/ragardner/tksheet/wiki/Version-7#check-boxes)
-- [Cell Formatting](https://github.com/ragardner/tksheet/wiki/Version-7#cell-formatting)
-- [Table Options and Other Functions](https://github.com/ragardner/tksheet/wiki/Version-7#table-options-and-other-functions)
-- [Example Loading Data from Excel](https://github.com/ragardner/tksheet/wiki/Version-7#example-loading-data-from-excel)
-- [Example Custom Right Click and Text Editor Validation](https://github.com/ragardner/tksheet/wiki/Version-7#example-custom-right-click-and-text-editor-validation)
-- [Example Displaying Selections](https://github.com/ragardner/tksheet/wiki/Version-7#example-displaying-selections)
-- [Example List Box](https://github.com/ragardner/tksheet/wiki/Version-7#example-list-box)
-- [Example Header Dropdown Boxes and Row Filtering](https://github.com/ragardner/tksheet/wiki/Version-7#example-header-dropdown-boxes-and-row-filtering)
-- [Example ReadMe Screenshot Code](https://github.com/ragardner/tksheet/wiki/Version-7#example-readme-screenshot-code)
-- [Example Saving tksheet as a csv File](https://github.com/ragardner/tksheet/wiki/Version-7#example-saving-tksheet-as-a-csv-file)
-- [Example Using and Creating Formatters](https://github.com/ragardner/tksheet/wiki/Version-7#example-using-and-creating-formatters)
-- [Contributing](https://github.com/ragardner/tksheet/wiki/Version-7#contributing)
+- [About tksheet](https://github.com/ragardner/tksheet/wiki/Version-6#about-tksheet)
+- [Installation and Requirements](https://github.com/ragardner/tksheet/wiki/Version-6#installation-and-requirements)
+- [Basic Initialization](https://github.com/ragardner/tksheet/wiki/Version-6#basic-initialization)
+- [Initialization Options](https://github.com/ragardner/tksheet/wiki/Version-6#initialization-options)
+- [Header and Index](https://github.com/ragardner/tksheet/wiki/Version-6#header-and-index)
+- [Setting Table Data](https://github.com/ragardner/tksheet/wiki/Version-6#setting-table-data)
+- [Getting Table Data](https://github.com/ragardner/tksheet/wiki/Version-6#getting-table-data)
+- [Bindings and Functionality](https://github.com/ragardner/tksheet/wiki/Version-6#bindings-and-functionality)
+- [Identifying Bound Event Mouse Position](https://github.com/ragardner/tksheet/wiki/Version-6#identifying-bound-event-mouse-position)
+- [Table Colors](https://github.com/ragardner/tksheet/wiki/Version-6#table-colors)
+- [Highlighting Cells](https://github.com/ragardner/tksheet/wiki/Version-6#highlighting-cells)
+- [Text Font and Alignment](https://github.com/ragardner/tksheet/wiki/Version-6#text-font-and-alignment)
+- [Row Heights and Column Widths](https://github.com/ragardner/tksheet/wiki/Version-6#row-heights-and-column-widths)
+- [Getting Selected Cells](https://github.com/ragardner/tksheet/wiki/Version-6#getting-selected-cells)
+- [Modifying Selected Cells](https://github.com/ragardner/tksheet/wiki/Version-6#modifying-selected-cells)
+- [Modifying and Getting Scroll Positions](https://github.com/ragardner/tksheet/wiki/Version-6#modifying-and-getting-scroll-positions)
+- [Readonly Cells](https://github.com/ragardner/tksheet/wiki/Version-6#readonly-cells)
+- [Hiding Columns](https://github.com/ragardner/tksheet/wiki/Version-6#hiding-columns)
+- [Hiding Rows](https://github.com/ragardner/tksheet/wiki/Version-6#hiding-rows)
+- [Hiding Table Elements](https://github.com/ragardner/tksheet/wiki/Version-6#hiding-table-elements)
+- [Cell Text Editor](https://github.com/ragardner/tksheet/wiki/Version-6#cell-text-editor)
+- [Dropdown Boxes](https://github.com/ragardner/tksheet/wiki/Version-6#dropdown-boxes)
+- [Check Boxes](https://github.com/ragardner/tksheet/wiki/Version-6#check-boxes)
+- [Cell Formatting](https://github.com/ragardner/tksheet/wiki/Version-6#cell-formatting)
+- [Table Options and Other Functions](https://github.com/ragardner/tksheet/wiki/Version-6#table-options-and-other-functions)
+- [Example Loading Data from Excel](https://github.com/ragardner/tksheet/wiki/Version-6#example-loading-data-from-excel)
+- [Example Custom Right Click and Text Editor Validation](https://github.com/ragardner/tksheet/wiki/Version-6#example-custom-right-click-and-text-editor-validation)
+- [Example Displaying Selections](https://github.com/ragardner/tksheet/wiki/Version-6#example-displaying-selections)
+- [Example List Box](https://github.com/ragardner/tksheet/wiki/Version-6#example-list-box)
+- [Example Header Dropdown Boxes and Row Filtering](https://github.com/ragardner/tksheet/wiki/Version-6#example-header-dropdown-boxes-and-row-filtering)
+- [Example ReadMe Screenshot Code](https://github.com/ragardner/tksheet/wiki/Version-6#example-readme-screenshot-code)
+- [Example Saving tksheet as a csv File](https://github.com/ragardner/tksheet/wiki/Version-6#example-saving-tksheet-as-a-csv-file)
+- [Example Using and Creating Formatters](https://github.com/ragardner/tksheet/wiki/Version-6#example-using-and-creating-formatters)
+- [Contributing](https://github.com/ragardner/tksheet/wiki/Version-6#contributing)
 
 ## **About tksheet**
 ----
@@ -157,8 +157,7 @@ index_font: tuple = get_index_font(), #currently has no effect
 popup_menu_font: tuple = get_font(),
 align: str = "w",
 header_align: str = "center",
-row_index_align: None,
-index_align: str = "center", # same as row_index_align
+row_index_align: str = "center",
 displayed_columns: list = [],
 all_columns_displayed: bool = True,
 max_undos: int = 30,
@@ -231,12 +230,6 @@ You can change these settings after initialization using the `set_options()` fun
 
 #### **Set the header.**
 ```python
-set_header_data(value, c = None, redraw = True)
-```
-- `value` (`iterable`, `int`, `Any`) if `c` is left as `None` then it attempts to set the whole header as the `value` (converting a generator to a list). If `value` is `int` it sets the header to display the row with that position.
-- `c` (`iterable`, `int`, `None`) if both `value` and `c` are iterables it assumes `c` is an iterable of positions and `value` is an iterable of values and attempts to set each value to each position. If `c` is `int` it attempts to set the value at that position.
-
-```python
 headers(newheaders = None, index = None, reset_col_positions = False, show_headers_if_not_sheet = True, redraw = False)
 ```
 - Using an integer `int` for argument `newheaders` makes the sheet use that row as a header e.g. `headers(0)` means the first row will be used as a header (the first row will not be hidden in the sheet though), this is sort of equivalent to freezing the row.
@@ -246,12 +239,6 @@ headers(newheaders = None, index = None, reset_col_positions = False, show_heade
 ___
 
 #### **Set the index.**
-```python
-set_index_data(value, r = None, redraw = True)
-```
-- `value` (`iterable`, `int`, `Any`) if `r` is left as `None` then it attempts to set the whole index as the `value` (converting a generator to a list). If `value` is `int` it sets the index to display the row with that position.
-- `r` (`iterable`, `int`, `None`) if both `value` and `r` are iterables it assumes `r` is an iterable of positions and `value` is an iterable of values and attempts to set each value to each position. If `r` is `int` it attempts to set the value at that position.
-
 ```python
 row_index(newindex = None, index = None, reset_row_positions = False, show_index_if_not_sheet = True, redraw = False)
 ```
@@ -269,24 +256,19 @@ set_sheet_data(data = [[]],
                reset_row_positions = True,
                redraw = True,
                verify = False,
-               reset_highlights = False,
-               delete_options = False,
-               keep_formatting = True,
-               delete_options = False)
+               reset_highlights = False)
 ```
 - `data` (`list`) has to be a list of lists for full functionality, for display only a list of tuples or a tuple of tuples will work.
 - `reset_col_positions` and `reset_row_positions` (`bool`) when `True` will reset column widths and row heights.
 - `redraw` (`bool`) refreshes the table after setting new data.
 - `verify` (`bool`) goes through `data` and checks if it is a list of lists, will raise error if not, disabled by default.
 - `reset_highlights` (`bool`) resets all table cell highlights.
-- `keep_formatting` (`bool`) if `False` deletes all previously set cell/row/column/sheet formatting.
-- `delete_options` (`bool`) deletes all table options such as dropdown boxes, checkboxes, highlights, specific cell alignments etc. Overrides `keep_formatting`.
 
 ___
 
 #### **Set cell data, overwrites any existing data.**
 ```python
-set_cell_data(r, c, value = "", redraw = True)
+set_cell_data(r, c, value = "", redraw = False)
 ```
 
 ___
@@ -738,7 +720,7 @@ undo(event = None)
 ## **Identifying Bound Event Mouse Position**
 ----
 
-The below functions require a mouse click event, for example you could bind right click, example [here](https://github.com/ragardner/tksheet/wiki/Version-7#example-custom-right-click-and-text-editor-functionality), and then identify where the user has clicked.
+The below functions require a mouse click event, for example you could bind right click, example [here](https://github.com/ragardner/tksheet/wiki/Version-6#example-custom-right-click-and-text-editor-functionality), and then identify where the user has clicked.
 
 ___
 
@@ -773,9 +755,9 @@ edit_cell(self, event = None, dropdown = False)
 ## **Table Colors**
 ----
 
-To change the colors of individual cells, rows or columns use the functions listed under [highlighting cells](https://github.com/ragardner/tksheet/wiki/Version-7#highlighting-cells).
+To change the colors of individual cells, rows or columns use the functions listed under [highlighting cells](https://github.com/ragardner/tksheet/wiki/Version-6#highlighting-cells).
 
-For the colors of specific parts of the table such as gridlines and backgrounds use the function `set_options()`, arguments can be found [here](https://github.com/ragardner/tksheet/wiki/Version-7#table-options-and-other-functions). Most of the `set_options()` arguments are the same as the sheet initialization arguments.
+For the colors of specific parts of the table such as gridlines and backgrounds use the function `set_options()`, arguments can be found [here](https://github.com/ragardner/tksheet/wiki/Version-6#table-options-and-other-functions). Most of the `set_options()` arguments are the same as the sheet initialization arguments.
 
 Otherwise you can change the theme using the below function.
 ```python
@@ -875,9 +857,6 @@ ___
 
 ```python
 row_index_align(align = None, redraw = True)
-
-#same as row_index_align()
-index_align(align = None, redraw = True)
 ```
 
 ___
@@ -1416,7 +1395,7 @@ display_columns(columns = None,
                 **kwargs)
 ```
 - `columns` (`int`, `iterable`, `"all"`) are the columns to be displayed, omit the columns to be hidden.
-- Use argument `True` with `all_columns_displayed` to display all columns, however, there's no need to use `False` when `columns` is not `None`.
+- Use argument `True` with `all_columns_displayed` to display all columns, use `False` to display only the columns you've set using the `columns` arg.
 - You can also use the keyword argument `all_displayed` instead of `all_columns_displayed`.
 - Example usage to display all columns: `sheet.display_columns("all")`.
 - Example usage to display specific columns only: `sheet.display_columns([2, 4, 7], all_displayed = False)`.
@@ -1453,11 +1432,11 @@ display_rows(rows = None,
              **kwargs)
 ```
 - `rows` (`int`, `iterable`, `"all"`) are the rows to be displayed, omit the rows to be hidden.
-- Use argument `True` with `all_rows_displayed` to display all rows, however, there's no need to use `False` when `rows` is not `None`.
+- Use argument `True` with `all_rows_displayed` to display all rows, however, use `False` to display only the rows you've set using the `rows` arg.
 - You can also use the keyword argument `all_displayed` instead of `all_rows_displayed`.
 - Example usage to display all rows: `sheet.display_rows("all")`.
 - Example usage to display specific rows only: `sheet.display_rows([2, 4, 7], all_displayed = False)`.
-- [This is a very simple example of row filtering](https://github.com/ragardner/tksheet/wiki/Version-7#example-header-dropdown-boxes-and-row-filtering) using this function.
+- [This is a very simple example of row filtering](https://github.com/ragardner/tksheet/wiki/Version-6#example-header-dropdown-boxes-and-row-filtering) using this function.
 
 ___
 
@@ -1571,7 +1550,7 @@ text = None
 
 Notes:
 - Use `selection_function`/`modified_function` like so `selection_function = my_function_name`. The function you use needs at least one argument because tksheet will send information to your function about the triggered dropdown.
-- When a user selects an item from the dropdown box the sheet will set the underlying cells data to the selected item, to bind this event use either the `selection_function` argument or see the function `extra_bindings()` with binding `"end_edit_cell"` [here](https://github.com/ragardner/tksheet/wiki/Version-7#bindings-and-functionality).
+- When a user selects an item from the dropdown box the sheet will set the underlying cells data to the selected item, to bind this event use either the `selection_function` argument or see the function `extra_bindings()` with binding `"end_edit_cell"` [here](https://github.com/ragardner/tksheet/wiki/Version-6#bindings-and-functionality).
 
  Arguments:
 - `values` are the values to appear when the dropdown box is popped open.
@@ -1953,7 +1932,7 @@ Additionally, formatting also provides a function for displaying data on the tab
 
 tksheet has several basic built-in formatters and provides functionality for creating your own custom formats as well.
 
-A demonstration of all the built-in and custom formatters can be found [here](https://github.com/ragardner/tksheet/wiki/Version-7#example-using-and-creating-formatters).
+A demonstration of all the built-in and custom formatters can be found [here](https://github.com/ragardner/tksheet/wiki/Version-6#example-using-and-creating-formatters).
 
 ### **To Note:**
 ----
@@ -2245,7 +2224,7 @@ For those wanting even more customisation of their formatters you also have the 
 ## **Table Options and Other Functions**
 ----
 
-The list of key word arguments available for `set_options()` are as follows, [see here](https://github.com/ragardner/tksheet/wiki/Version-7#initialization-options) as a guide for what arguments to use.
+The list of key word arguments available for `set_options()` are as follows, [see here](https://github.com/ragardner/tksheet/wiki/Version-6#initialization-options) as a guide for what arguments to use.
 ```python
 to_clipboard_delimiter
 to_clipboard_quotechar
