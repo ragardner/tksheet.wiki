@@ -1337,7 +1337,6 @@ sync_scroll(widget: object)
 Example usage, syncing two sheets:
 ```python
 self.sheet1.sync_scroll(self.sheet2)
-self.sheet1.sync_scroll(self.sheet3)
 ```
 
 Example usage, syncing three sheets:
