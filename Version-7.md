@@ -438,7 +438,7 @@ ___
 
 #### **Bind specific table functionality**
 
-This function allows you to bind very specific table functionality to your own functions. If you want less specificity in event names you can also bind all sheet modifying events to a single function, [see here](https://github.com/ragardner/tksheet/wiki/Version-7#sheet-modified-events).
+This function allows you to bind very specific table functionality to your own functions. If you want less specificity in event names you can also bind all sheet modifying events to a single function, [see here](https://github.com/ragardner/tksheet/wiki/Version-7#bind-tkinter-events).
 
 ```python
 extra_bindings(bindings, func=None)
@@ -513,7 +513,7 @@ Parameters:
 
 **For tksheet versions >= `7.0.0`:**
 
-#### **Event Data:**
+#### **Event Data**
 - Using `extra_bindings()` the function you bind needs to have at least one argument which will receive a `dict` which has the following layout:
 
 ```python
@@ -2252,7 +2252,7 @@ del_all_formatting(clear_values: bool = False)
 ```
 - `clear_values` (`bool`) if true, all the sheets cell values will be cleared.
 
-#### **Reapply formatting to entire sheet:**
+#### **Reapply formatting to entire sheet**
 
 ```python
 reapply_formatting()
@@ -2480,7 +2480,7 @@ ___
 If the readonly rule was created by a named span then the named span must be deleted, more information [here](https://github.com/ragardner/tksheet/wiki/Version-7#deleting-a-named-span).
 
 Otherwise you can use either of the following methods to delete/remove readonly rules:
-- Using a span method e.g. `span.readonly()` with the keyword argument `readonly=False` more information [here](https://github.com/ragardner/tksheet/wiki/Version-7#using-a-span-to-delete-check-boxes).
+- Using a span method e.g. `span.readonly()` with the keyword argument `readonly=False` more information [here](https://github.com/ragardner/tksheet/wiki/Version-7#using-a-span-to-set-cells-to-read-only).
 - Using a sheet method e.g. `sheet.readonly(Span)` with the keyword argument `readonly=False` details below:
 
 ```python
@@ -2497,35 +2497,45 @@ readonly(
 ---
 # **Text Font and Alignment**
 
-- `newfont` arguments require a three tuple e.g. `("Arial", 12, "normal")`
-- `align` arguments (`str`) options are `w`, `e` or `center`.
+### **Font**
 
-___
+- Font arguments require a three tuple e.g. `("Arial", 12, "normal")` or `("Arial", 12, "bold")` or `("Arial", 12, "italic")`
+- The table and index currently share a font, it's not possible to change the index font separate from the table font.
 
+**Set the table and index font:**
 ```python
 font(newfont = None, reset_row_positions = True)
 ```
 
-___
-
+**Set the header font:**
 ```python
 header_font(newfont = None)
 ```
 
-___
+### **Text Alignment**
 
+There are functions to set the text alignment for specific cells/rows/columns and also functions to set the text alignment for a whole part of the sheet (table/index/header).
+
+- Alignment argument (`str`) options are:
+    - `"w"`, `"west"`, `"left"`
+    - `"e"`, `"east"`, `"right"`
+    - `"c"`, `"center"`, `"centre"`
+
+Unfortunately vertical alignment is not available.
+
+#### **Whole widget text alignment**
+
+Set the text alignment for the whole of the table (doesn't include index/header).
 ```python
-align(align = None, redraw = True)
+table_align(align = None, redraw = True)
 ```
 
-___
-
+Set the text alignment for the whole of the header.
 ```python
 header_align(align = None, redraw = True)
 ```
 
-___
-
+Set the text alignment for the whole of the index.
 ```python
 row_index_align(align = None, redraw = True)
 
@@ -2533,58 +2543,66 @@ row_index_align(align = None, redraw = True)
 index_align(align = None, redraw = True)
 ```
 
-___
+#### **Creating a specific cell row or column text alignment rule**
 
-#### **Change the text alignment for specific rows, `"global"` resets to table setting**
+The following function is for setting text alignment for specific cells, rows or columns in the table, header and index.
+
+`Span` objects (more information [here](https://github.com/ragardner/tksheet/wiki/Version-7#span-objects)) can be used to create text alignment rules for cells, rows, columns, the entire sheet, headers and the index.
+
+You can use either of the following methods:
+- Using a span method e.g. `span.align()` more information [here](https://github.com/ragardner/tksheet/wiki/Version-7#using-a-span-to-create-text-alignment-rules).
+- Using a sheet method e.g. `sheet.align(Span)`
+
+Or if you need user inserted row/columns in the middle of areas with an alignment rule to also have an alignment rule you can use named spans, more information [here](https://github.com/ragardner/tksheet/wiki/Version-7#named-spans).
+
+Whether cells, rows or columns are affected depends on the [`kind`](https://github.com/ragardner/tksheet/wiki/Version-7#get-a-spans-kind) of span.
+
 ```python
-align_rows(rows = [], align = "global", align_index = False, redraw = True)
-```
-- Use argument `"all"` for `rows` e.g. `align_rows("all")` to clear all specific row alignments.
-
-___
-
-#### **Change the text alignment for specific columns, `"global"` resets to table setting**
-```python
-align_columns(columns = [], align = "global", align_header = False, redraw = True)
-```
-- Use argument `"all"` for `columns` e.g. `align_columns("all")` to clear all specific column alignments.
-
-___
-
-#### **Change the text alignment for specific cells inside the table, `"global"` resets to table setting**
-```python
-align_cells(row = 0, column = 0, cells = [], align = "global", redraw = True)
-```
-- Use argument `"all"` for `row` e.g. `align_cells("all")` to clear all specific cell alignments.
-
-___
-
-#### **Change the text alignment for specific cells inside the header, `"global"` resets to header setting**
-```python
-align_header(columns = [], align = "global", redraw = True)
+align(
+    key: CreateSpanTypes,
+    align: str | None = None,
+    redraw: bool = True,
+)
 ```
 
-___
+ Parameters:
+- `key` (`CreateSpanTypes`) either a span or a type which can create a span. See [here](https://github.com/ragardner/tksheet/wiki/Version-7#creating-a-span) for more information on the types that can create a span.
+- `align` (`str`, `None`) must be one of the following:
+    - `"w"`, `"west"`, `"left"`
+    - `"e"`, `"east"`, `"right"`
+    - `"c"`, `"center"`, `"centre"`
 
-#### **Change the text alignment for specific cells inside the index, `"global"` resets to index setting**
+#### **Deleting a specific text alignment rule**
+
+If the text alignment rule was created by a named span then the named span must be deleted, more information [here](https://github.com/ragardner/tksheet/wiki/Version-7#deleting-a-named-span).
+
+Otherwise you can use either of the following methods to delete/remove specific text alignment rules:
+- Using a span method e.g. `span.del_align()` more information [here](https://github.com/ragardner/tksheet/wiki/Version-7#using-a-span-to-delete-text-alignment-rules).
+- Using a sheet method e.g. `sheet.del_align(Span)` details below:
+
 ```python
-align_index(rows = [], align = "global", redraw = True)
+del_align(
+    key: CreateSpanTypes,
+    redraw: bool = True,
+)
 ```
 
-___
+ Parameters:
+- `key` (`CreateSpanTypes`) either a span or a type which can create a span. See [here](https://github.com/ragardner/tksheet/wiki/Version-7#creating-a-span) for more information on the types that can create a span.
 
+#### **Get existing specific text alignments**
+
+Cell text alignments:
 ```python
 get_cell_alignments()
 ```
 
-___
-
+Row text alignments:
 ```python
 get_row_alignments()
 ```
 
-___
-
+Column text alignments:
 ```python
 get_column_alignments()
 ```
@@ -2595,8 +2613,21 @@ get_column_alignments()
 ```python
 get_currently_selected()
 ```
-- Returns `namedtuple` of `(row, column, type_)` e.g. `(0, 0, "column")`
+- Returns `namedtuple` of `(row, column, type_, tags)` e.g. `(0, 0, "column", (tags))`
    - `type_` can be `"row"`, `"column"` or `"cell"`
+   - `tags` resembles the following:
+```python
+"""
+As an example of currently selected tags
+"""
+(
+    "selected",  # name
+    "0_0_1_1",  # dimensions of box it's attached to
+    250,  # canvas item id of currently selected rectangle
+    "0_0",  # coordinates "row_column" of currently selected box
+    "type_cells",  # type of box it's attached to, "type_cells", "type_rows" or "type_columns"
+)
+```
 
 Usage example below:
 ```python
