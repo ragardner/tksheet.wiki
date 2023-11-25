@@ -551,7 +551,7 @@ Parameters:
 "data": [],
 "key": "",
 "value": None,
-"location": tuple(),
+"loc": tuple(),
 "resized": {
     "rows": {},
     "columns": {},
@@ -666,7 +666,9 @@ Keys:
     - `"FocusOut"` - the editor or box lost focus, perhaps by mouse clicking elsewhere.
     - `"Tab"` - tab key.
 - Key **`["value"]`** is used primarily by cell editing events. For `"begin_edit..."` events it's the value displayed in he text editor when it opens. For `"end_edit..."` events it's the value in the text editor when it was closed, for example by hitting `Return`. It also used by `"begin_move_columns"`/`"begin_move_rows"` - the point where columns/rows will be moved to will be under the `event_data` key `"value"`.
-- Key **`["location"]`** is for cell editing events to show the displayed (not data, in the case of hidden columns/rows) coordinates of the event. It will be a tuple of `(int displayed row index, int displayed column index)`.
+- Key **`["loc"]`** is for cell editing events to show the displayed (not data) coordinates of the event. It will be **either:**
+    - A tuple of `(int displayed row index, int displayed column index)` in the case of editing table cells.
+    - A single `int` in the case of editing index/header cells.
 - Key **`["resized"]["rows"]`** is for row height resizing events, it will be a `dict` with the following layout:
     - `{int displayed row index: {"old_size": old_height, "new_size": new_height}}`.
     - If no rows have been resized then the value for `["resized"]["rows"]` will be an empty `dict`.
@@ -680,7 +682,11 @@ ___
 
 With this function you can bind things in the usual way you would in tkinter and they will bind to all the `tksheet` canvases. There are also two special `tksheet` events you can bind, `"<<SheetModified>>"` and `"<<SheetRedrawn>>"`.
 ```python
-bind(event: str, func: Callable, add: str | None = None)
+bind(
+    event: str,
+    func: Callable,
+    add: str | None = None,
+)
 ```
 - `add` may or may not work for various bindings depending on whether they are already in use by `tksheet`.
 - **Note** that while a bound event after a paste/undo/redo might have the event name `"edit_table"` it also might have added/deleted rows/columns, refer to the docs on the event data `dict` for more info.
@@ -706,6 +712,7 @@ self.sheet.bind("<<SheetModified>>", self.sheet_was_modified)
 
 ___
 
+With this function you can unbind things you have bound using the `bind()` function.
 ```python
 unbind(binding)
 ```
@@ -3795,12 +3802,12 @@ class demo(tk.Tk):
         print ("Hello World!")
 
     def begin_edit_cell(self, event = None):
-        return event.text
+        return event.value
 
     def end_edit_cell(self, event = None):
         # remove spaces from user input
-        if event.text is not None:
-            return event.text.replace(" ", "")
+        if event.value is not None:
+            return event.value.replace(" ", "")
 
 
 app = demo()
@@ -3812,7 +3819,10 @@ app.mainloop()
 # **Example Displaying Selections**
 
 ```python
-from tksheet import Sheet, num2alpha
+from tksheet import (
+    Sheet,
+    num2alpha,
+)
 import tkinter as tk
 
 
@@ -3982,7 +3992,7 @@ class demo(tk.Tk):
         hdrs = self.sheet.headers()
         # this function is run before header cell data is set by dropdown selection
         # so we have to get the new value from the event
-        hdrs[event.location] = event.value
+        hdrs[event.loc] = event.value
         if all(dd == "all" for dd in hdrs):
             self.sheet.display_rows("all")
         else:
@@ -4003,7 +4013,10 @@ app.mainloop()
 The code used to make a screenshot for the readme file.
 
 ```python
-from tksheet import Sheet
+from tksheet import (
+    Sheet,
+    num2alpha as n2a,
+)
 import tkinter as tk
 
 
@@ -4088,21 +4101,49 @@ class demo(tk.Tk):
             "#fa6441",
             "#f85037",
         )
-        self.sheet.align_columns(columns=2, align="c")
-        self.sheet.align_columns(columns=3, align="e")
-        self.sheet.create_dropdown(r="all", c=0, values=["Dropdown"] + [f"{i}" for i in range(15)])
-        self.sheet.create_checkbox(r="all", c=1, checked=True, text="Checkbox")
-        self.sheet.create_header_dropdown(c=0, values=["Header Dropdown"] + [f"{i}" for i in range(15)])
-        self.sheet.create_header_checkbox(c=1, checked=True, text="Header Checkbox")
-        self.sheet.align_cells(5, 0, align="c")
-        self.sheet.highlight_cells(5, 0, bg="gray50", fg="blue")
-        self.sheet.highlight_cells(17, canvas="index", bg="yellow", fg="black")
-        self.sheet.highlight_cells(12, 1, bg="gray90", fg="purple")
+        # self.sheet.align_columns(columns=2, align="c")
+        # self.sheet.align_columns(columns=3, align="e")
+        # self.sheet.create_dropdown(r="all", c=0, values=["Dropdown"] + [f"{i}" for i in range(15)])
+        # self.sheet.create_checkbox(r="all", c=1, checked=True, text="Checkbox")
+        # self.sheet.create_header_dropdown(c=0, values=["Header Dropdown"] + [f"{i}" for i in range(15)])
+        # self.sheet.create_header_checkbox(c=1, checked=True, text="Header Checkbox")
+        # self.sheet.align_cells(5, 0, align="c")
+        # self.sheet.highlight_cells(5, 0, bg="gray50", fg="blue")
+        # self.sheet.highlight_cells(17, canvas="index", bg="yellow", fg="black")
+        # self.sheet.highlight_cells(12, 1, bg="gray90", fg="purple")
+        # for r in range(len(colors)):
+        #     self.sheet.highlight_cells(row=r, column=3, fg=colors[r])
+        #     self.sheet.highlight_cells(row=r, column=4, bg=colors[r], fg="black")
+        #     self.sheet.highlight_cells(row=r, column=5, bg=colors[r], fg="purple")
+        # self.sheet.highlight_cells(column=5, canvas="header", bg="white", fg="purple")
+        self.sheet.align(n2a(2), align="c")
+        self.sheet.align(n2a(3), align="e")
+        self.sheet.dropdown(
+            self.sheet.span("A", header=True),
+            values=["Dropdown"] + [f"{i}" for i in range(15)],
+        )
+        self.sheet.checkbox(
+            self.sheet.span("B", header=True),
+            checked=True,
+            text="Checkbox",
+        )
+        self.sheet.align(5, 0, align="c")
+        self.sheet.highlight(5, 0, bg="gray50", fg="blue")
+        self.sheet.highlight(
+            self.sheet.span(17, index=True, table=False),
+            bg="yellow",
+            fg="black",
+        )
+        self.sheet.highlight(12, 1, bg="gray90", fg="purple")
         for r in range(len(colors)):
-            self.sheet.highlight_cells(row=r, column=3, fg=colors[r])
-            self.sheet.highlight_cells(row=r, column=4, bg=colors[r], fg="black")
-            self.sheet.highlight_cells(row=r, column=5, bg=colors[r], fg="purple")
-        self.sheet.highlight_cells(column=5, canvas="header", bg="white", fg="purple")
+            self.sheet.highlight(r, 3, fg=colors[r])
+            self.sheet.highlight(r, 4, bg=colors[r], fg="black")
+            self.sheet.highlight(r, 5, bg=colors[r], fg="purple")
+        self.sheet.highlight(
+            self.sheet.span(n2a(5), header=True, table=False),
+            bg="white",
+            fg="purple",
+        )
         self.sheet.set_all_column_widths()
         self.sheet.extra_bindings("all", self.all_extra_bindings)
 
