@@ -60,7 +60,7 @@ Some examples of things that are not possible with tksheet:
 
 Alternatively you can download the source code and (inside the tksheet directory) use the command line `python setup.py develop`
 
-`tksheet` requires a Python version of `3.6` or higher.
+`tksheet` requires a Python version of `3.7` or higher.
 
 ## **Basic Initialization**
 ----
@@ -106,6 +106,7 @@ app.mainloop()
 ```python
 (
 parent,
+name: str = "!sheet",
 show_table: bool = True,
 show_top_left: bool = True,
 show_row_index: bool = True,
@@ -523,6 +524,16 @@ get_column_data(c,
 
 ___
 
+Get an empty value for a specific cell.
+```python
+get_value_for_empty_cell(
+    r,
+    c,
+    r_ops=True,
+    c_ops=True,
+)
+```
+
 #### **Sheet methods**
 
 `Sheet` objects also have some functions similar to lists. **Note** that these functions do **not** include the header or index.
@@ -572,8 +583,8 @@ enable_bindings(*bindings)
 	- "toggle_select"
 	- "drag_select"
        - "select_all"
-	- "column_drag_and_drop"
-	- "row_drag_and_drop"
+	- "column_drag_and_drop" / "move_columns"
+	- "row_drag_and_drop" / "move_rows"
 	- "column_select"
 	- "row_select"
 	- "column_width_resize"
@@ -743,6 +754,14 @@ ___
 bind(binding, func, add = None)
 ```
 - `add` will only work for bindings which are not the following: `"<ButtonPress-1>"`, `"<ButtonMotion-1>"`, `"<ButtonRelease-1>"`, `"<Double-Button-1>"`, `"<Motion>"` and lastly whichever is your operating systems right mouse click button
+- `binding` as well as being able to receive the usual tkinter `bind()` arguments such as key presses can also receive `<<SheetModified>>` and `<<SheetRedrawn>>` which are emitted every time there is such an event. Their bound functions must be have at least one parameter and the event object has the following layout:
+
+```python
+{
+    "sheetname": "!sheet",
+}
+```
+
 ___
 
 ```python
