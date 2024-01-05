@@ -120,8 +120,106 @@ app.mainloop()
 ---
 # **Basic Use**
 
+This is to demonstrate a bit of tksheets basic functionality.
+
 ```python
-# here
+from tksheet import Sheet
+import tkinter as tk
+
+
+class demo(tk.Tk):
+    def __init__(self):
+        tk.Tk.__init__(self)
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(0, weight=1)
+        self.frame = tk.Frame(self)
+        self.frame.grid_columnconfigure(0, weight=1)
+        self.frame.grid_rowconfigure(0, weight=1)
+
+        # create an instance of Sheet()
+        self.sheet = Sheet(
+            # set the Sheets parent widget
+            self.frame,
+            # optional: set the Sheets data at initialization
+            data=[[f"Row {r}, Column {c}\nnewline1\nnewline2" for c in range(50)] for r in range(500)],
+            theme="light green",
+            height=520,
+            width=1000,
+        )
+        # enable various bindings
+        self.sheet.enable_bindings("all", "edit_index", "edit_header")
+
+        # bind all sheet modification events to a function
+        self.sheet.bind("<<SheetModified>>", self.sheet_modified)
+
+        # add some new commands to the in-built right click menu
+        # setting data
+        self.sheet.popup_menu_add_command("Say Hello", self.say_hello)
+        # getting data
+        self.sheet.popup_menu_add_command("Print some data", self.print_data)
+        # overwrite Sheet data
+        self.sheet.popup_menu_add_command("Reset Sheet data", self.reset)
+        # set the header
+
+        self.frame.grid(row=0, column=0, sticky="nswe")
+        self.sheet.grid(row=0, column=0, sticky="nswe")
+
+    def say_hello(self):
+        current_selection = self.sheet.get_currently_selected()
+        if current_selection:
+            box = (current_selection.row, current_selection.column)
+            # set cell data, end user Undo enabled
+            # more information at:
+            # https://github.com/ragardner/tksheet/wiki/Version-7#setting-sheet-data
+            self.sheet[box].options(undo=True).data = "Hello World!"
+            # highlight the cell for 2 seconds
+            self.highlight_area(box)
+
+    def print_data(self):
+        for box in self.sheet.get_all_selection_boxes():
+            # get user selected area sheet data
+            # more information at:
+            # https://github.com/ragardner/tksheet/wiki/Version-7#getting-sheet-data
+            data = self.sheet[box].data
+            for row in data:
+                print(row)
+
+    def reset(self):
+        # overwrites sheet data, more information at:
+        # https://github.com/ragardner/tksheet/wiki/Version-7#setting-sheet-data
+        self.sheet.set_sheet_data([[f"Row {r}, Column {c}\nnewline1\nnewline2" for c in range(50)] for r in range(500)])
+
+    def sheet_modified(self, event):
+        # uncomment below if you want to take a look at the event object
+        # print ("The sheet was modified! Event object:")
+        # for k, v in event.items():
+        #     print (k, ":", v)
+        # print ("\n")
+
+        # otherwise more information at:
+        # https://github.com/ragardner/tksheet/wiki/Version-7#event-data
+
+        # highlight the modified cells briefly
+        if event.eventname.startswith("move"):
+            for box in self.sheet.get_all_selection_boxes():
+                self.highlight_area(box)
+        else:
+            for box in event.selection_boxes:
+                self.highlight_area(box)
+
+    def highlight_area(self, box, time=800):
+        # highlighting an area of the sheet
+        # more information at:
+        # https://github.com/ragardner/tksheet/wiki/Version-7#highlighting-cells
+        self.sheet[box].bg = "red"
+        self.after(time, lambda: self.clear_highlight(box))
+
+    def clear_highlight(self, box):
+        self.sheet[box].dehighlight()
+
+
+app = demo()
+app.mainloop()
 ```
 
 ---
@@ -1460,14 +1558,24 @@ Returns the span
     - a `type_` as described above.
     - keyword arguments as described above.
 
-Example of creating a named span which will always keep the entire sheet formatted as `int` no matter how many rows/columns are inserted:
+Examples of creating named spans:
 ```python
-span = self.sheet.span(
+# Will highlight rows 3 up to and including 5
+span1 = self.sheet.span(
+    "3:5",
+    type_="highlight",
+    bg="green",
+    fg="black",
+)
+self.sheet.named_span(span1)
+
+#  Will always keep the entire sheet formatted as `int` no matter how many rows/columns are inserted
+span2 = self.sheet.span(
     ":",
     # you don't have to provide a `type_` when using the `formatter_kwargs` argument
     formatter_options=int_formatter(),
 )
-self.sheet.named_span(span)
+self.sheet.named_span(span2)
 ```
 
 #### **Deleting a named span**
@@ -1493,7 +1601,7 @@ self.sheet.del_named_span("my highlight span")
 
 # ValueError is raised if name does not exist
 self.sheet.del_named_span("this name doesnt exist")
-# ValueError: Span 'B' does not exist.
+# ValueError: Span 'this name doesnt exist' does not exist.
 ```
 
 #### **Other named span functions**
@@ -2439,7 +2547,7 @@ A demonstration of all the built-in and custom formatters can be found [here](ht
 
 #### **Creating a data format rule**
 
-`Span` objects (more information [here](https://github.com/ragardner/tksheet/wiki/Version-7#span-objects)) can be used to format data for cells, rows, columns, the entire sheet, headers and the index.
+`Span` objects (more information [here](https://github.com/ragardner/tksheet/wiki/Version-7#span-objects)) can be used to format data for cells, rows, columns and the entire sheet.
 
 You can use either of the following methods:
 - Using a span method e.g. `span.format()` more information [here](https://github.com/ragardner/tksheet/wiki/Version-7#using-a-span-to-format-data).
