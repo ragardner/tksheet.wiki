@@ -383,8 +383,8 @@ enable_bindings(*bindings)
 	- "toggle_select"
 	- "drag_select"
        - "select_all"
-	- "column_drag_and_drop"
-	- "row_drag_and_drop"
+	- "column_drag_and_drop" / "move_columns"
+	- "row_drag_and_drop" / "move_rows"
 	- "column_select"
 	- "row_select"
 	- "column_width_resize"
@@ -1531,7 +1531,9 @@ You can also use `sheet.span()`:
 span = self.sheet.span("A1")
 ```
 
-The above span represents the cell `A1` - row 0, column 0. A reserved span attribute named `data` can then be used to retrieve the data for cell `A1`, example below:
+The above spans represent the cell `A1` - row 0, column 0.
+
+A reserved span attribute named `data` can then be used to retrieve the data for cell `A1`, example below:
 
 ```python
 span = self.sheet["A1"]
@@ -1540,7 +1542,7 @@ cell_a1_data = span.data
 
 The data that is retrieved entirely depends on the area the span represents. You can also use `span.value` to the same effect.
 
-There are also certain other span attributes which have an impact on the data returned, explained below:
+There are certain other span attributes which have an impact on the data returned, explained below:
 - `table` (`bool`) when `True` will make all functions used with the span target the main table as well as the header/index if those are `True`.
 - `index` (`bool`) when `True` will make all functions used with the span target the index as well as the table/header if those are `True`.
 - `header` (`bool`) when `True` will make all functions used with the span target the header as well as the table/index if those are `True`.
@@ -1660,18 +1662,6 @@ ___
 
 `Sheet` objects also have some functions similar to lists. **Note** that these functions do **not** include the header or index.
 
-Check if the table has data:
-```python
-if self.sheet:
-    print ("The sheets main table is not empty!")
-```
-- **Note:** that this function doesn't check if cells are empty or Falsy only if there are any rows or rows with any elements in the data `list`.
-
-Check how many rows the table has:
-```python
-num_rows = len(self.sheet)
-```
-
 Iterate over table rows:
 ```python
 for row in self.sheet:
@@ -1688,7 +1678,7 @@ Check if the table has a particular value (membership):
 search_value = "the cell value I'm looking for"
 print (search_value in self.sheet)
 ```
-- Can also check if a row is in the sheet.
+- Can also check if a row is in the sheet if a `list` is used.
 
 ___
 
@@ -1870,6 +1860,34 @@ self.sheet["B2"].data = [["B2 new val", "C2 new val"],
 # or instead using sheet.span() cells B2, C2, B3, C3 get new values
 self.sheet.span("B2").data = [["B2 new val", "C2 new val"],
                               ["B3 new val", "C3 new val"]]
+```
+
+You can also use the `Sheet` function `set_data()` using the same methodology as above.
+
+```python
+set_data(
+    *key: CreateSpanTypes,
+    data: object = None,
+    undo: bool | None = None,
+    redraw: bool = True,
+) -> None
+```
+
+Example:
+```python
+# create a span which encompasses the entire table, header and index
+# all data values, no displayed values
+self.sheet_span = self.sheet.span(
+    header=True,
+    index=True,
+    hdisp=False,
+    idisp=False,
+)
+
+# set data for the span which was created above
+self.sheet_span.data = [["",  "A",  "B",  "C"]
+                        ["1", "A1", "B1", "C1"],
+                        ["2", "A2", "B2", "C2"]]
 ```
 
 #### **Insert a row into the sheet**
@@ -4190,89 +4208,119 @@ class demo(tk.Tk):
         tk.Tk.__init__(self)
         self.withdraw()
         self.title("tksheet")
-        self.grid_columnconfigure(0, weight = 1)
-        self.grid_rowconfigure(0, weight = 1)
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(0, weight=1)
         self.frame = tk.Frame(self)
-        self.frame.grid_columnconfigure(0, weight = 1)
-        self.frame.grid_rowconfigure(0, weight = 1)
-        self.sheet = Sheet(self.frame,
-                           data = [[f"Row {r}, Column {c}" for c in range(6)] for r in range(21)])
+        self.frame.grid_columnconfigure(0, weight=1)
+        self.frame.grid_rowconfigure(0, weight=1)
+        self.sheet = Sheet(self.frame, data=[[f"Row {r}, Column {c}" for c in range(6)] for r in range(21)])
         self.sheet.enable_bindings("all", "edit_header", "edit_index")
-        self.frame.grid(row = 0, column = 0, sticky = "nswe")
-        self.sheet.grid(row = 0, column = 0, sticky = "nswe")
+        self.frame.grid(row=0, column=0, sticky="nswe")
+        self.sheet.grid(row=0, column=0, sticky="nswe")
         self.sheet.popup_menu_add_command("Open csv", self.open_csv)
         self.sheet.popup_menu_add_command("Save sheet", self.save_sheet)
         self.sheet.set_all_cell_sizes_to_text()
         self.sheet.change_theme("light green")
+
+        # create a span which encompasses the table, header and index
+        # all data values, no displayed values
+        self.sheet_span = self.sheet.span(
+            header=True,
+            index=True,
+            hdisp=False,
+            idisp=False,
+        )
 
         # center the window and unhide
         self.update_idletasks()
         w = self.winfo_screenwidth() - 20
         h = self.winfo_screenheight() - 70
         size = (900, 500)
-        x = (w/2 - size[0]/2)
-        y = h/2 - size[1]/2
-        self.geometry("%dx%d+%d+%d" % (size + ((w/2 - size[0]/2), h/2 - size[1]/2)))
+        self.geometry("%dx%d+%d+%d" % (size + ((w / 2 - size[0] / 2), h / 2 - size[1] / 2)))
         self.deiconify()
 
     def save_sheet(self):
-        filepath = filedialog.asksaveasfilename(parent = self,
-                                                title = "Save sheet as",
-                                                filetypes = [('CSV File','.csv'),
-                                                             ('TSV File','.tsv')],
-                                                defaultextension = ".csv",
-                                                confirmoverwrite = True)
+        filepath = filedialog.asksaveasfilename(
+            parent=self,
+            title="Save sheet as",
+            filetypes=[("CSV File", ".csv"), ("TSV File", ".tsv")],
+            defaultextension=".csv",
+            confirmoverwrite=True,
+        )
         if not filepath or not filepath.lower().endswith((".csv", ".tsv")):
             return
         try:
-            with open(normpath(filepath), "w", newline = "", encoding = "utf-8") as fh:
-                writer = csv.writer(fh,
-                                    dialect = csv.excel if filepath.lower().endswith(".csv") else csv.excel_tab,
-                                    lineterminator = "\n")
-                writer.writerows(self.sheet.get_sheet_data(get_header = False, get_index = False))
-        except:
+            with open(normpath(filepath), "w", newline="", encoding="utf-8") as fh:
+                writer = csv.writer(
+                    fh,
+                    dialect=csv.excel if filepath.lower().endswith(".csv") else csv.excel_tab,
+                    lineterminator="\n",
+                )
+                writer.writerows(self.sheet_span.data)
+        except Exception as error:
+            print(error)
             return
 
     def open_csv(self):
-        filepath = filedialog.askopenfilename(parent = self, title = "Select a csv file")
+        filepath = filedialog.askopenfilename(parent=self, title="Select a csv file")
         if not filepath or not filepath.lower().endswith((".csv", ".tsv")):
             return
         try:
             with open(normpath(filepath), "r") as filehandle:
                 filedata = filehandle.read()
-            self.sheet.set_sheet_data([r for r in csv.reader(io.StringIO(filedata),
-                                                             dialect = csv.Sniffer().sniff(filedata),
-                                                             skipinitialspace = False)])
-        except:
+            self.sheet_span.data = [
+                r
+                for r in csv.reader(
+                    io.StringIO(filedata),
+                    dialect=csv.Sniffer().sniff(filedata),
+                    skipinitialspace=False,
+                )
+            ]
+        except Exception as error:
+            print(error)
             return
 
 
 app = demo()
 app.mainloop()
+
 ```
 
 ---
 # **Example Using and Creating Formatters**
 
 ```python
-from tksheet import *
+from tksheet import (
+    Sheet,
+    formatter,
+    float_formatter,
+    int_formatter,
+    percentage_formatter,
+    bool_formatter,
+    truthy,
+    falsy,
+    num2alpha,
+)
 import tkinter as tk
-from datetime import datetime, date, timedelta, time
+from datetime import datetime, date
 from dateutil import parser, tz
 from math import ceil
 import re
 
-date_replace = re.compile('|'.join(['\(', '\)', '\[', '\]', '\<', '\>']))
+date_replace = re.compile("|".join(["\(", "\)", "\[", "\]", "\<", "\>"]))
+
 
 # Custom formatter methods
 def round_up(x):
-    try: # might not be a number if empty
+    try:  # might not be a number if empty
         return float(ceil(x))
-    except:
+    except Exception:
         return x
 
+
 def only_numeric(s):
-    return ''.join(n for n in f"{s}" if n.isnumeric() or n == '.')
+    return "".join(n for n in f"{s}" if n.isnumeric() or n == ".")
+
 
 def convert_to_local_datetime(dt: str, **kwargs):
     if isinstance(dt, datetime):
@@ -4284,82 +4332,90 @@ def convert_to_local_datetime(dt: str, **kwargs):
             dt = date_replace.sub("", dt)
         try:
             dt = parser.parse(dt)
-        except:
+        except Exception:
             raise ValueError(f"Could not parse {dt} as a datetime")
     if dt.tzinfo is None:
-        dt.replace(tzinfo = tz.tzlocal())
+        dt.replace(tzinfo=tz.tzlocal())
     dt = dt.astimezone(tz.tzlocal())
-    return dt.replace(tzinfo = None)
+    return dt.replace(tzinfo=None)
+
 
 def datetime_to_string(dt: datetime, **kwargs):
-    return dt.strftime('%d %b, %Y, %H:%M:%S')
+    return dt.strftime("%d %b, %Y, %H:%M:%S")
+
 
 # Custom Formatter with additional kwargs
 
+
 def custom_datetime_to_str(dt: datetime, **kwargs):
-    return dt.strftime(kwargs['format'])
+    return dt.strftime(kwargs["format"])
 
 
 class demo(tk.Tk):
     def __init__(self):
         tk.Tk.__init__(self)
-        self.grid_columnconfigure(0, weight = 1)
-        self.grid_rowconfigure(0, weight = 1)
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(0, weight=1)
         self.frame = tk.Frame(self)
-        self.frame.grid_columnconfigure(0, weight = 1)
-        self.frame.grid_rowconfigure(0, weight = 1)
-        self.sheet = Sheet(self.frame,
-                           empty_vertical = 0,
-                           empty_horizontal = 0,
-                           data = [[f"{r}"]*11 for r in range(20)]
-                           )
+        self.frame.grid_columnconfigure(0, weight=1)
+        self.frame.grid_rowconfigure(0, weight=1)
+        self.sheet = Sheet(self.frame, empty_vertical=0, empty_horizontal=0, data=[[f"{r}"] * 11 for r in range(20)])
         self.sheet.enable_bindings()
-        self.frame.grid(row = 0, column = 0, sticky = "nswe")
-        self.sheet.grid(row = 0, column = 0, sticky = "nswe")
-        self.sheet.headers(['Non-Nullable Float Cell\n1 decimals places',
-                            'Float Cell',
-                            'Int Cell',
-                            'Bool Cell',
-                            'Percentage Cell\n0 decimal places',
-                            'Custom Datetime Cell',
-                            'Custom Datetime Cell\nCustom Format String',
-                            'Float Cell that\nrounds up',
-                            'Float cell that\n strips non-numeric',
-                            'Dropdown Over Nullable\nPercentage Cell',
-                            'Percentage Cell\n2 decimal places'])
+        self.frame.grid(row=0, column=0, sticky="nswe")
+        self.sheet.grid(row=0, column=0, sticky="nswe")
+        self.sheet.headers(
+            [
+                "Non-Nullable Float Cell\n1 decimals places",
+                "Float Cell",
+                "Int Cell",
+                "Bool Cell",
+                "Percentage Cell\n0 decimal places",
+                "Custom Datetime Cell",
+                "Custom Datetime Cell\nCustom Format String",
+                "Float Cell that\nrounds up",
+                "Float cell that\n strips non-numeric",
+                "Dropdown Over Nullable\nPercentage Cell",
+                "Percentage Cell\n2 decimal places",
+            ]
+        )
+
+        # num2alpha converts column integer to letter
 
         # Some examples of data formatting
-        self.sheet.format_cell('all', 0, formatter_options = float_formatter(nullable = False))
-        self.sheet.format_cell('all', 1, formatter_options = float_formatter())
-        self.sheet.format_cell('all', 2, formatter_options = int_formatter())
-        self.sheet.format_cell('all', 3, formatter_options = bool_formatter(truthy = truthy | {"nah yeah"}, falsy = falsy | {"yeah nah"}))
-        self.sheet.format_cell('all', 4, formatter_options = percentage_formatter())
-
+        self.sheet[num2alpha(0)].format(float_formatter(nullable=False))
+        self.sheet[num2alpha(1)].format(float_formatter())
+        self.sheet[num2alpha(2)].format(int_formatter())
+        self.sheet[num2alpha(3)].format(bool_formatter(truthy=truthy | {"nah yeah"}, falsy=falsy | {"yeah nah"}))
+        self.sheet[num2alpha(4)].format(percentage_formatter())
 
         # Custom Formatters
         # Custom using generic formatter interface
-        self.sheet.format_cell('all', 5, formatter_options = formatter(datatypes = datetime,
-                                                                       format_function = convert_to_local_datetime,
-                                                                       to_str_function = datetime_to_string,
-                                                                       nullable = False,
-                                                                       invalid_value = 'NaT',
-                                                                       ))
+        self.sheet[num2alpha(5)].format(
+            formatter(
+                datatypes=datetime,
+                format_function=convert_to_local_datetime,
+                to_str_function=datetime_to_string,
+                nullable=False,
+                invalid_value="NaT",
+            )
+        )
+
         # Custom format
-        self.sheet.format_cell('all', 6, datatypes = datetime,
-                                         format_function = convert_to_local_datetime,
-                                         to_str_function = custom_datetime_to_str,
-                                         nullable = True,
-                                         invalid_value = 'NaT',
-                                         format = '(%Y-%m-%d) %H:%M %p'
-                                         )
+        self.sheet[num2alpha(6)].format(
+            datatypes=datetime,
+            format_function=convert_to_local_datetime,
+            to_str_function=custom_datetime_to_str,
+            nullable=True,
+            invalid_value="NaT",
+            format="(%Y-%m-%d) %H:%M %p",
+        )
 
         # Unique cell behaviour using the post_conversion_function
-        self.sheet.format_cell('all', 7, formatter_options = float_formatter(post_format_function = round_up))
-        self.sheet.format_cell('all', 8, formatter_options = float_formatter(), pre_format_function = only_numeric)
-
-        self.sheet.create_dropdown('all', 9, values = ['', '104%', .24, "300%", 'not a number'], set_value = 1)
-        self.sheet.format_cell('all', 9, formatter_options = percentage_formatter(), decimals = 0)
-        self.sheet.format_cell('all', 10, formatter_options = percentage_formatter(decimals = 5))
+        self.sheet[num2alpha(7)].format(float_formatter(post_format_function=round_up))
+        self.sheet[num2alpha(8)].format(float_formatter(), pre_format_function=only_numeric)
+        self.sheet[num2alpha(9)].dropdown(values=["", "104%", 0.24, "300%", "not a number"], set_value=1,)
+        self.sheet[num2alpha(9)].format(percentage_formatter(), decimals=0)
+        self.sheet[num2alpha(10)].format(percentage_formatter(decimals=5))
 
 
 app = demo()
@@ -4424,5 +4480,5 @@ If you have an idea for a new feature, improvement or change, please follow thes
 
 - Submit your suggestion as an issue in the [Issues tab](https://github.com/ragardner/tksheet/issues).
 - Include a clear and concise description of your idea, including any relevant details, screenshots, or mock-ups that can help contributors understand your suggestion better.
-- You're also welcomed to become a contributor yourself and help implement your idea!
+- You're also welcome to become a contributor yourself and help implement your idea!
 
