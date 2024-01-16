@@ -6,7 +6,7 @@
 - [Basic Use](https://github.com/ragardner/tksheet/wiki/Version-7#basic-use)
 - [Initialization Options](https://github.com/ragardner/tksheet/wiki/Version-7#initialization-options)
 ---
-- [Table Colors](https://github.com/ragardner/tksheet/wiki/Version-7#table-colors)
+- [Sheet Colors](https://github.com/ragardner/tksheet/wiki/Version-7#sheet-colors)
 - [Header and Index](https://github.com/ragardner/tksheet/wiki/Version-7#header-and-index)
 - [Bindings and Functionality](https://github.com/ragardner/tksheet/wiki/Version-7#bindings-and-functionality)
 ---
@@ -26,14 +26,15 @@
 - [Modifying Selected Cells](https://github.com/ragardner/tksheet/wiki/Version-7#modifying-selected-cells)
 - [Row Heights and Column Widths](https://github.com/ragardner/tksheet/wiki/Version-7#row-heights-and-column-widths)
 - [Identifying Bound Event Mouse Position](https://github.com/ragardner/tksheet/wiki/Version-7#identifying-bound-event-mouse-position)
-- [Modifying and Getting Scroll Positions](https://github.com/ragardner/tksheet/wiki/Version-7#modifying-and-getting-scroll-positions)
+- [Scroll Positions and Cell Visibility](https://github.com/ragardner/tksheet/wiki/Version-7#scroll-positions-and-cell-visibility)
 ---
 - [Hiding Columns](https://github.com/ragardner/tksheet/wiki/Version-7#hiding-columns)
 - [Hiding Rows](https://github.com/ragardner/tksheet/wiki/Version-7#hiding-rows)
-- [Hiding Table Elements](https://github.com/ragardner/tksheet/wiki/Version-7#hiding-table-elements)
+- [Hiding Sheet Elements](https://github.com/ragardner/tksheet/wiki/Version-7#hiding-sheet-elements)
+- [Sheet Height and Width](https://github.com/ragardner/tksheet/wiki/Version-7#sheet-height-and-width)
 ---
 - [Cell Text Editor](https://github.com/ragardner/tksheet/wiki/Version-7#cell-text-editor)
-- [Table Options and Other Functions](https://github.com/ragardner/tksheet/wiki/Version-7#table-options-and-other-functions)
+- [Sheet Options and Other Functions](https://github.com/ragardner/tksheet/wiki/Version-7#sheet-options-and-other-functions)
 ---
 - [Example Loading Data from Excel](https://github.com/ragardner/tksheet/wiki/Version-7#example-loading-data-from-excel)
 - [Example Custom Right Click and Text Editor Validation](https://github.com/ragardner/tksheet/wiki/Version-7#example-custom-right-click-and-text-editor-validation)
@@ -51,6 +52,8 @@
 `tksheet` is a Python tkinter table widget written in pure python. It is licensed under the [MIT license](https://github.com/ragardner/tksheet/blob/master/LICENSE.txt).
 
 It works by using tkinter canvases and moving lines, text and rectangles around for only the visible portion of the table.
+
+At the present time the type hinting in tksheet is only meant to serve as a guide and not to be used with type checkers.
 
 ### **Limitations**
 
@@ -75,11 +78,10 @@ pip install tksheet
 pip install tksheet --upgrade
 ```
 
-Alternatively you can download the source code and (inside the tksheet directory) use the command line `python setup.py develop`
+Alternatively you can download the source code and inside the tksheet directory where the `pyproject.toml` file is located use the command line `pip install -e .`
 
-`tksheet` versions < `7.0.0` require a Python version of `3.6` or higher.
-
-`tksheet` versions >= `7.0.0` require a Python version of `3.8` or higher.
+- Versions **<** `7.0.0` require a Python version of **`3.7`** or higher.
+- Versions **>=** `7.0.0` require a Python version of **`3.8`** or higher.
 
 ---
 # **Basic Initialization**
@@ -120,10 +122,10 @@ app.mainloop()
 ---
 # **Basic Use**
 
-This is to demonstrate a bit of tksheets basic functionality.
+This is to demonstrate some of tksheets functionality.
 
 ```python
-from tksheet import Sheet
+from tksheet import Sheet, num2alpha
 import tkinter as tk
 
 
@@ -141,7 +143,7 @@ class demo(tk.Tk):
             # set the Sheets parent widget
             self.frame,
             # optional: set the Sheets data at initialization
-            data=[[f"Row {r}, Column {c}\nnewline1\nnewline2" for c in range(50)] for r in range(500)],
+            data=[[f"Row {r}, Column {c}\nnewline1\nnewline2" for c in range(20)] for r in range(100)],
             theme="light green",
             height=520,
             width=1000,
@@ -149,20 +151,61 @@ class demo(tk.Tk):
         # enable various bindings
         self.sheet.enable_bindings("all", "edit_index", "edit_header")
 
+        # set a user edit validation function
+        # more information at:
+        # https://github.com/ragardner/tksheet/wiki/Version-7#validate-user-cell-edits
+        self.sheet.edit_validation(self.validate_edits)
+
         # bind all sheet modification events to a function
         self.sheet.bind("<<SheetModified>>", self.sheet_modified)
 
         # add some new commands to the in-built right click menu
         # setting data
-        self.sheet.popup_menu_add_command("Say Hello", self.say_hello)
+        self.sheet.popup_menu_add_command(
+            "Say Hello",
+            self.say_hello,
+            index_menu=False,
+            header_menu=False,
+            empty_space_menu=False,
+        )
         # getting data
-        self.sheet.popup_menu_add_command("Print some data", self.print_data)
+        self.sheet.popup_menu_add_command(
+            "Print some data",
+            self.print_data,
+            empty_space_menu=False,
+        )
         # overwrite Sheet data
         self.sheet.popup_menu_add_command("Reset Sheet data", self.reset)
         # set the header
+        self.sheet.popup_menu_add_command(
+            "Set header data",
+            self.set_header,
+            table_menu=False,
+            index_menu=False,
+            empty_space_menu=False,
+        )
+        # set the index
+        self.sheet.popup_menu_add_command(
+            "Set index data",
+            self.set_index,
+            table_menu=False,
+            header_menu=False,
+            empty_space_menu=False,
+        )
 
         self.frame.grid(row=0, column=0, sticky="nswe")
         self.sheet.grid(row=0, column=0, sticky="nswe")
+
+    def validate_edits(self, event):
+        # print (event)
+        if event.eventname.endswith("header"):
+            return event.value + " edited header"
+        elif event.eventname.endswith("index"):
+            return event.value + " edited index"
+        else:
+            if not event.value:
+                return "EMPTY"
+            return event.value[:3]
 
     def say_hello(self):
         current_selection = self.sheet.get_currently_selected()
@@ -187,7 +230,21 @@ class demo(tk.Tk):
     def reset(self):
         # overwrites sheet data, more information at:
         # https://github.com/ragardner/tksheet/wiki/Version-7#setting-sheet-data
-        self.sheet.set_sheet_data([[f"Row {r}, Column {c}\nnewline1\nnewline2" for c in range(50)] for r in range(500)])
+        self.sheet.set_sheet_data([[f"Row {r}, Column {c}\nnewline1\nnewline2" for c in range(20)] for r in range(100)])
+        # reset header and index
+        self.sheet.headers([])
+        self.sheet.index([])
+
+    def set_header(self):
+        self.sheet.headers(
+            [f"Header {(letter := num2alpha(i))} - {i + 1}\nHeader {letter} 2nd line!" for i in range(20)]
+        )
+
+    def set_index(self):
+        self.sheet.set_index_width()
+        self.sheet.row_index(
+            [f"Index {(letter := num2alpha(i))} - {i + 1}\nIndex {letter} 2nd line!" for i in range(100)]
+        )
 
     def sheet_modified(self, event):
         # uncomment below if you want to take a look at the event object
@@ -211,7 +268,7 @@ class demo(tk.Tk):
         # highlighting an area of the sheet
         # more information at:
         # https://github.com/ragardner/tksheet/wiki/Version-7#highlighting-cells
-        self.sheet[box].bg = "red"
+        self.sheet[box].bg = "indianred1"
         self.after(time, lambda: self.clear_highlight(box))
 
     def clear_highlight(self, box):
@@ -225,130 +282,131 @@ app.mainloop()
 ---
 # **Initialization Options**
 
-This is a full list of all the start up arguments, the only required argument is the sheets parent, everything else has default arguments.
+These are all the initialization parameters, the only required argument is the sheets `parent`, every other parameter has default arguments.
 
 ```python
-(
-parent,
-name: str = "!sheet",
-show_table: bool = True,
-show_top_left: bool = True,
-show_row_index: bool = True,
-show_header: bool = True,
-show_x_scrollbar: bool = True,
-show_y_scrollbar: bool = True,
-width: int = None,
-height: int = None,
-headers: list = None,
-header: list = None,
-default_header: str = "letters",  # letters, numbers or both
-default_row_index: str = "numbers",  # letters, numbers or both
-to_clipboard_delimiter="\t",
-to_clipboard_quotechar='"',
-to_clipboard_lineterminator="\n",
-from_clipboard_delimiters=["\t"],
-show_default_header_for_empty: bool = True,
-show_default_index_for_empty: bool = True,
-page_up_down_select_row: bool = True,
-expand_sheet_if_paste_too_big: bool = False,
-paste_insert_column_limit: int = None,
-paste_insert_row_limit: int = None,
-show_dropdown_borders: bool = False,
-arrow_key_down_right_scroll_page: bool = False,
-enable_edit_cell_auto_resize: bool = True,
-edit_cell_validation: bool = True,
-data_reference: list = None,
-data: list = None,
-# either (start row, end row, "rows"), (start column, end column, "rows") or
-# (cells start row, cells start column, cells end row, cells end column, "cells")  # noqa: E501
-startup_select: tuple = None,
-startup_focus: bool = True,
-total_columns: int = None,
-total_rows: int = None,
-column_width: int = 120,
-header_height: str = "1",  # str or int
-max_column_width: str = "inf",  # str or int
-max_row_height: str = "inf",  # str or int
-max_header_height: str = "inf",  # str or int
-max_index_width: str = "inf",  # str or int
-row_index: list = None,
-index: list = None,
-after_redraw_time_ms: int = 20,
-row_index_width: int = None,
-auto_resize_default_row_index: bool = True,
-auto_resize_columns = None,
-auto_resize_rows = None,
-set_all_heights_and_widths: bool = False,
-row_height: str = "1",  # str or int
-font: tuple = get_font(),
-header_font: tuple = get_header_font(),
-index_font: tuple = get_index_font(),  # currently has no effect
-popup_menu_font: tuple = get_font(),
-align: str = "w",
-header_align: str = "center",
-row_index_align = None,
-index_align: str = "center",
-displayed_columns: list = [],
-all_columns_displayed: bool = True,
-displayed_rows: list = [],
-all_rows_displayed: bool = True,
-max_undos: int = 30,
-outline_thickness: int = 0,
-outline_color: str = theme_light_blue["outline_color"],
-column_drag_and_drop_perform: bool = True,
-row_drag_and_drop_perform: bool = True,
-empty_horizontal: int = 50,
-empty_vertical: int = 50,
-selected_rows_to_end_of_window: bool = False,
-horizontal_grid_to_end_of_window: bool = False,
-vertical_grid_to_end_of_window: bool = False,
-show_vertical_grid: bool = True,
-show_horizontal_grid: bool = True,
-display_selected_fg_over_highlights: bool = False,
-show_selected_cells_border: bool = True,
-theme: str = "light blue",
-popup_menu_fg: str = theme_light_blue["popup_menu_fg"],
-popup_menu_bg: str = theme_light_blue["popup_menu_bg"],
-popup_menu_highlight_bg: str = theme_light_blue["popup_menu_highlight_bg"],
-popup_menu_highlight_fg: str = theme_light_blue["popup_menu_highlight_fg"],
-frame_bg: str = theme_light_blue["table_bg"],
-table_grid_fg: str = theme_light_blue["table_grid_fg"],
-table_bg: str = theme_light_blue["table_bg"],
-table_fg: str = theme_light_blue["table_fg"],
-table_selected_box_cells_fg: str = theme_light_blue["table_selected_box_cells_fg"],
-table_selected_box_rows_fg: str = theme_light_blue["table_selected_box_rows_fg"],
-table_selected_box_columns_fg: str = theme_light_blue["table_selected_box_columns_fg"],
-table_selected_cells_border_fg: str = theme_light_blue["table_selected_cells_border_fg"],
-table_selected_cells_bg: str = theme_light_blue["table_selected_cells_bg"],
-table_selected_cells_fg: str = theme_light_blue["table_selected_cells_fg"],
-table_selected_rows_border_fg: str = theme_light_blue["table_selected_rows_border_fg"],
-table_selected_rows_bg: str = theme_light_blue["table_selected_rows_bg"],
-table_selected_rows_fg: str = theme_light_blue["table_selected_rows_fg"],
-table_selected_columns_border_fg: str = theme_light_blue["table_selected_columns_border_fg"],
-table_selected_columns_bg: str = theme_light_blue["table_selected_columns_bg"],
-table_selected_columns_fg: str = theme_light_blue["table_selected_columns_fg"],
-resizing_line_fg: str = theme_light_blue["resizing_line_fg"],
-drag_and_drop_bg: str = theme_light_blue["drag_and_drop_bg"],
-index_bg: str = theme_light_blue["index_bg"],
-index_border_fg: str = theme_light_blue["index_border_fg"],
-index_grid_fg: str = theme_light_blue["index_grid_fg"],
-index_fg: str = theme_light_blue["index_fg"],
-index_selected_cells_bg: str = theme_light_blue["index_selected_cells_bg"],
-index_selected_cells_fg: str = theme_light_blue["index_selected_cells_fg"],
-index_selected_rows_bg: str = theme_light_blue["index_selected_rows_bg"],
-index_selected_rows_fg: str = theme_light_blue["index_selected_rows_fg"],
-header_bg: str = theme_light_blue["header_bg"],
-header_border_fg: str = theme_light_blue["header_border_fg"],
-header_grid_fg: str = theme_light_blue["header_grid_fg"],
-header_fg: str = theme_light_blue["header_fg"],
-header_selected_cells_bg: str = theme_light_blue["header_selected_cells_bg"],
-header_selected_cells_fg: str = theme_light_blue["header_selected_cells_fg"],
-header_selected_columns_bg: str = theme_light_blue["header_selected_columns_bg"],
-header_selected_columns_fg: str = theme_light_blue["header_selected_columns_fg"],
-top_left_bg: str = theme_light_blue["top_left_bg"],
-top_left_fg: str = theme_light_blue["top_left_fg"],
-top_left_fg_highlight: str = theme_light_blue["top_left_fg_highlight"],
-)
+def __init__(
+    parent: tk.Misc,
+    name: str = "!sheet",
+    show_table: bool = True,
+    show_top_left: bool = True,
+    show_row_index: bool = True,
+    show_header: bool = True,
+    show_x_scrollbar: bool = True,
+    show_y_scrollbar: bool = True,
+    width: int | None = None,
+    height: int | None = None,
+    headers: None | list[object] = None,
+    header: None | list[object] = None,
+    default_header: Literal["letters", "numbers", "both"] = "letters",
+    default_row_index: Literal["letters", "numbers", "both"]= "numbers",
+    to_clipboard_delimiter: str = "\t",
+    to_clipboard_quotechar: str = '"',
+    to_clipboard_lineterminator: str = "\n",
+    from_clipboard_delimiters: list[str] = ["\t"],
+    show_default_header_for_empty: bool = True,
+    show_default_index_for_empty: bool = True,
+    page_up_down_select_row: bool = True,
+    expand_sheet_if_paste_too_big: bool = False,
+    paste_insert_column_limit: int | None = None,
+    paste_insert_row_limit: int| None = None,
+    show_dropdown_borders: bool = False,
+    arrow_key_down_right_scroll_page: bool = False,
+    enable_edit_cell_auto_resize: bool = True,
+    data_reference: None | Sequence[Sequence[object]] = None,
+    data: None | Sequence[Sequence[object]] = None,
+    startup_select: tuple[int, int, str] | tuple[int, int, int, int, str] = None,
+    startup_focus: bool = True,
+    total_columns: int | None = None,
+    total_rows: int | None = None,
+    column_width: int = 120,
+    header_height: str | int = "1",
+    max_column_width: Literal["inf"] | float = "inf",
+    max_row_height: Literal["inf"] | float = "inf",
+    max_header_height: Literal["inf"] | float = "inf",
+    max_index_width: Literal["inf"] | float = "inf",
+    row_index: list[object] | None = None,
+    index: list[object] | None = None,
+    after_redraw_time_ms: int = 20,
+    row_index_width: int | None = None,
+    auto_resize_default_row_index: bool = True,
+    auto_resize_columns: int | None = None,
+    auto_resize_rows: int | None = None,
+    set_all_heights_and_widths: bool = False,
+    set_cell_sizes_on_zoom: bool = False,
+    row_height: str | int = "1",
+    zoom: int = 100,
+    font: tuple[str, int, str] = get_font(),
+    header_font: tuple[str, int, str] = get_header_font(),
+    index_font: tuple[str, int, str] = get_index_font(),  # currently has no effect
+    popup_menu_font: tuple[str, int, str] = get_font(),
+    align: str = "w",
+    header_align: str = "center",
+    row_index_align: str | None = None,
+    index_align: str = "center",
+    displayed_columns: list[int] = [],
+    all_columns_displayed: bool = True,
+    displayed_rows: list[int] = [],
+    all_rows_displayed: bool = True,
+    max_undos: int = 30,
+    outline_thickness: int = 0,
+    outline_color: str = theme_light_blue["outline_color"],
+    column_drag_and_drop_perform: bool = True,
+    row_drag_and_drop_perform: bool = True,
+    empty_horizontal: int = 50,
+    empty_vertical: int = 50,
+    selected_rows_to_end_of_window: bool = False,
+    horizontal_grid_to_end_of_window: bool = False,
+    vertical_grid_to_end_of_window: bool = False,
+    show_vertical_grid: bool = True,
+    show_horizontal_grid: bool = True,
+    display_selected_fg_over_highlights: bool = False,
+    show_selected_cells_border: bool = True,
+    theme: str = "light blue",
+    popup_menu_fg: str = theme_light_blue["popup_menu_fg"],
+    popup_menu_bg: str = theme_light_blue["popup_menu_bg"],
+    popup_menu_highlight_bg: str = theme_light_blue["popup_menu_highlight_bg"],
+    popup_menu_highlight_fg: str = theme_light_blue["popup_menu_highlight_fg"],
+    frame_bg: str = theme_light_blue["table_bg"],
+    table_grid_fg: str = theme_light_blue["table_grid_fg"],
+    table_bg: str = theme_light_blue["table_bg"],
+    table_fg: str = theme_light_blue["table_fg"],
+    table_selected_box_cells_fg: str = theme_light_blue["table_selected_box_cells_fg"],
+    table_selected_box_rows_fg: str = theme_light_blue["table_selected_box_rows_fg"],
+    table_selected_box_columns_fg: str = theme_light_blue["table_selected_box_columns_fg"],
+    table_selected_cells_border_fg: str = theme_light_blue["table_selected_cells_border_fg"],
+    table_selected_cells_bg: str = theme_light_blue["table_selected_cells_bg"],
+    table_selected_cells_fg: str = theme_light_blue["table_selected_cells_fg"],
+    table_selected_rows_border_fg: str = theme_light_blue["table_selected_rows_border_fg"],
+    table_selected_rows_bg: str = theme_light_blue["table_selected_rows_bg"],
+    table_selected_rows_fg: str = theme_light_blue["table_selected_rows_fg"],
+    table_selected_columns_border_fg: str = theme_light_blue["table_selected_columns_border_fg"],
+    table_selected_columns_bg: str = theme_light_blue["table_selected_columns_bg"],
+    table_selected_columns_fg: str = theme_light_blue["table_selected_columns_fg"],
+    resizing_line_fg: str = theme_light_blue["resizing_line_fg"],
+    drag_and_drop_bg: str = theme_light_blue["drag_and_drop_bg"],
+    index_bg: str = theme_light_blue["index_bg"],
+    index_border_fg: str = theme_light_blue["index_border_fg"],
+    index_grid_fg: str = theme_light_blue["index_grid_fg"],
+    index_fg: str = theme_light_blue["index_fg"],
+    index_selected_cells_bg: str = theme_light_blue["index_selected_cells_bg"],
+    index_selected_cells_fg: str = theme_light_blue["index_selected_cells_fg"],
+    index_selected_rows_bg: str = theme_light_blue["index_selected_rows_bg"],
+    index_selected_rows_fg: str = theme_light_blue["index_selected_rows_fg"],
+    index_hidden_rows_expander_bg: str = theme_light_blue["index_hidden_rows_expander_bg"],
+    header_bg: str = theme_light_blue["header_bg"],
+    header_border_fg: str = theme_light_blue["header_border_fg"],
+    header_grid_fg: str = theme_light_blue["header_grid_fg"],
+    header_fg: str = theme_light_blue["header_fg"],
+    header_selected_cells_bg: str = theme_light_blue["header_selected_cells_bg"],
+    header_selected_cells_fg: str = theme_light_blue["header_selected_cells_fg"],
+    header_selected_columns_bg: str = theme_light_blue["header_selected_columns_bg"],
+    header_selected_columns_fg: str = theme_light_blue["header_selected_columns_fg"],
+    header_hidden_columns_expander_bg: str = theme_light_blue["header_hidden_columns_expander_bg"],
+    top_left_bg: str = theme_light_blue["top_left_bg"],
+    top_left_fg: str = theme_light_blue["top_left_fg"],
+    top_left_fg_highlight: str = theme_light_blue["top_left_fg_highlight"],
+) -> None
 ```
 - `name` setting a name for the sheet is useful when you have multiple sheets and you need to determine which one an event came from.
 - `auto_resize_columns` (`int`, `None`) if set as an `int` the columns will automatically resize to fit the width of the window, the `int` value being the minimum of each column in pixels.
@@ -356,18 +414,16 @@ top_left_fg_highlight: str = theme_light_blue["top_left_fg_highlight"],
 - `startup_select` selects cells, rows or columns at initialization by using a `tuple` e.g. `(0, 0, "cells")` for cell A0 or `(0, 5, "rows")` for rows 0 to 5.
 - `data_reference` and `data` are essentially the same.
 - `row_index` and `index` are the same, `index` takes priority, same as with `headers` and `header`.
-- `edit_cell_validation` (`bool`) is used when `extra_bindings()` have been set for cell edits. If a bound function returns something other than `None` it will be used as the cell value instead of the user input.
-   - `True` makes data edits take place after the binding function is run.
-   - `False` makes data edits take place before the binding function is run.
+- `startup_select` either `(start row, end row, "rows")`, `(start column, end column, "rows")` or `(start row, start column, end row, end column, "cells")`. The start/end row/column variables need to be `int`s.
 
 You can change these settings after initialization using the `set_options()` function.
 
 ---
-# **Table Colors**
+# **Sheet Colors**
 
 To change the colors of individual cells, rows or columns use the functions listed under [highlighting cells](https://github.com/ragardner/tksheet/wiki/Version-7#highlighting-cells).
 
-For the colors of specific parts of the table such as gridlines and backgrounds use the function `set_options()`, keyword arguments specific to table colors are listed below. All the other `set_options()` arguments can be found [here](https://github.com/ragardner/tksheet/wiki/Version-7#table-options-and-other-functions).
+For the colors of specific parts of the table such as gridlines and backgrounds use the function `set_options()`, keyword arguments specific to sheet colors are listed below. All the other `set_options()` arguments can be found [here](https://github.com/ragardner/tksheet/wiki/Version-7#sheet-options-and-other-functions).
 
 Use a tkinter color or a hex string e.g.
 
@@ -431,22 +487,29 @@ popup_menu_highlight_fg
 
 Otherwise you can change the theme using the below function.
 ```python
-change_theme(theme = "light blue", redraw = True)
+change_theme(theme: str = "light blue", redraw: bool = True) -> Sheet
 ```
-- `theme` (`str`) options (themes) are `light blue`, `light green`, `dark`, `dark blue` and `dark green`.
+- `theme` (`str`) options (themes) are currently `light blue`, `light green`, `dark`, `dark blue` and `dark green`.
 
 ---
 # **Header and Index**
 
 #### **Set the header**
+
 ```python
-set_header_data(value, c = None, redraw = True)
+set_header_data(value: object, c: int | None | Iterator = None, redraw: bool = True) -> Sheet
 ```
 - `value` (`iterable`, `int`, `Any`) if `c` is left as `None` then it attempts to set the whole header as the `value` (converting a generator to a list). If `value` is `int` it sets the header to display the row with that position.
 - `c` (`iterable`, `int`, `None`) if both `value` and `c` are iterables it assumes `c` is an iterable of positions and `value` is an iterable of values and attempts to set each value to each position. If `c` is `int` it attempts to set the value at that position.
 
 ```python
-headers(newheaders = None, index = None, reset_col_positions = False, show_headers_if_not_sheet = True, redraw = False)
+headers(
+    newheaders: object = None,
+    index: None | int = None,
+    reset_col_positions: bool = False,
+    show_headers_if_not_sheet: bool = True,
+    redraw: bool = True,
+) -> object
 ```
 - Using an integer `int` for argument `newheaders` makes the sheet use that row as a header e.g. `headers(0)` means the first row will be used as a header (the first row will not be hidden in the sheet though), this is sort of equivalent to freezing the row.
 - Leaving `newheaders` as `None` and using the `index` argument returns the existing header value in that index.
@@ -455,14 +518,21 @@ headers(newheaders = None, index = None, reset_col_positions = False, show_heade
 ___
 
 #### **Set the index**
+
 ```python
-set_index_data(value, r = None, redraw = True)
+set_index_data(value: object, r: int | None | Iterator = None, redraw: bool = True) -> Sheet
 ```
 - `value` (`iterable`, `int`, `Any`) if `r` is left as `None` then it attempts to set the whole index as the `value` (converting a generator to a list). If `value` is `int` it sets the index to display the row with that position.
 - `r` (`iterable`, `int`, `None`) if both `value` and `r` are iterables it assumes `r` is an iterable of positions and `value` is an iterable of values and attempts to set each value to each position. If `r` is `int` it attempts to set the value at that position.
 
 ```python
-row_index(newindex = None, index = None, reset_row_positions = False, show_index_if_not_sheet = True, redraw = False)
+row_index(
+    newindex: object = None,
+    index: None | int = None,
+    reset_row_positions: bool = False,
+    show_index_if_not_sheet: bool = True,
+    redraw: bool = True,
+) -> object
 ```
 - Using an integer `int` for argument `newindex` makes the sheet use that column as an index e.g. `row_index(0)` means the first column will be used as an index (the first column will not be hidden in the sheet though), this is sort of equivalent to freezing the column.
 - Leaving `newindex` as `None` and using the `index` argument returns the existing row index value in that index.
@@ -472,48 +542,49 @@ row_index(newindex = None, index = None, reset_row_positions = False, show_index
 # **Bindings and Functionality**
 
 #### **Enable table functionality and bindings**
+
 ```python
 enable_bindings(*bindings)
 ```
 - `bindings` (`str`) options are (rc stands for right click):
-	- "all"
-	- "single_select"
-	- "toggle_select"
-	- "drag_select"
-       - "select_all"
-	- "column_drag_and_drop" / "move_columns"
-	- "row_drag_and_drop" / "move_rows"
-	- "column_select"
-	- "row_select"
-	- "column_width_resize"
-	- "double_click_column_resize"
-	- "row_width_resize"
-	- "column_height_resize"
-	- "arrowkeys" # all arrowkeys including page up and down
-    - "up"
-    - "down"
-    - "left"
-    - "right"
-    - "prior" # page up
-    - "next" # page down
-	- "row_height_resize"
-	- "double_click_row_resize"
-	- "right_click_popup_menu"
-	- "rc_select"
-	- "rc_insert_column"
-	- "rc_delete_column"
-	- "rc_insert_row"
-	- "rc_delete_row"
-    - "ctrl_click_select"
-    - "ctrl_select"
-	- "copy"
-	- "cut"
-	- "paste"
-	- "delete"
-	- "undo"
-	- "edit_cell"
-    - "edit_header"
-    - "edit_index"
+	- `"all"`
+	- `"single_select"`
+	- `"toggle_select"`
+	- `"drag_select"`
+       - `"select_all"`
+	- `"column_drag_and_drop"` / `"move_columns"`
+	- `"row_drag_and_drop"` / `"move_rows"`
+	- `"column_select"`
+	- `"row_select"`
+	- `"column_width_resize"`
+	- `"double_click_column_resize"`
+	- `"row_width_resize"`
+	- `"column_height_resize"`
+	- `"arrowkeys"` # all arrowkeys including page up and down
+    - `"up"`
+    - `"down"`
+    - `"left"`
+    - `"right"`
+    - `"prior"` # page up
+    - `"next"` # page down
+	- `"row_height_resize"`
+	- `"double_click_row_resize"`
+	- `"right_click_popup_menu"`
+	- `"rc_select"`
+	- `"rc_insert_column"`
+	- `"rc_delete_column"`
+	- `"rc_insert_row"`
+	- `"rc_delete_row"`
+    - `"ctrl_click_select"`
+    - `"ctrl_select"`
+	- `"copy"`
+	- `"cut"`
+	- `"paste"`
+	- `"delete"`
+	- `"undo"`
+	- `"edit_cell"`
+    - `"edit_header"`
+    - `"edit_index"`
 
 Notes:
 - `"edit_header"`, `"edit_index"`, `"ctrl_select"` and `"ctrl_click_select"` are not enabled by `bindings = "all"` and have to be enabled individually, double click or right click (if enabled) on header/index cells to edit.
@@ -527,19 +598,27 @@ Example:
 
 ___
 
-#### **Disable table functionality and bindings, uses the same arguments as `enable_bindings()`**
+#### **Disable table functionality and bindings**
+
 ```python
 disable_bindings(*bindings)
 ```
+Notes:
+- Uses the same arguments as `enable_bindings()`.
 
 ___
 
 #### **Bind specific table functionality**
 
-This function allows you to bind very specific table functionality to your own functions. If you want less specificity in event names you can also bind all sheet modifying events to a single function, [see here](https://github.com/ragardner/tksheet/wiki/Version-7#bind-tkinter-events).
+This function allows you to bind very specific table functionality to your own functions.
+- If you want less specificity in event names you can also bind all sheet modifying events to a single function, [see here](https://github.com/ragardner/tksheet/wiki/Version-7#bind-tkinter-events).
+- If you want to validate/modify user cell edits [see here](https://github.com/ragardner/tksheet/wiki/Version-7#validate-user-cell-edits).
 
 ```python
-extra_bindings(bindings, func=None)
+extra_bindings(
+    bindings: str | list | tuple,
+    func: Callable | None = None,
+) -> Sheet
 ```
 
 Notes:
@@ -551,9 +630,8 @@ Notes:
     - `bindings` as an `iterable` of `list`s or `tuple`s with length of two, e.g.
         - `extra_bindings([(binding, function), (binding, function), ...])` In this example you could also use `None` in the place of `function` to unbind the binding.
         - In this case the arg `func` is totally ignored.
-- For most of the `"end_..."` events the bound function is run before the value is set.
+- For `"end_..."` events the bound function is run before the value is set.
 - **To unbind** a function either set `func` argument to `None` or leave it as default e.g. `extra_bindings("begin_copy")` to unbind `"begin_copy"`.
-- The bound function for `"end_edit_cell"` is run before the cell data is set in order that a return value can set the cell instead of the user input. Using the event you can assess the user input and if needed override it with a return value which is not `None`. If `None` is the return value then the user input will NOT be overridden. The setting `edit_cell_validation` (see initialization or the function `set_options()`) can be used to turn off this return value checking. The `edit_cell` bindings also run if header/index editing is turned on.
 
 Parameters:
 - `bindings` (`str`) options are:
@@ -603,8 +681,9 @@ Parameters:
 	- `"bind_all"`
 	- `"unbind_all"`
 - `func` argument is the function you want to send the binding event to.
-- Using one of the following `"all_modified_events"`, `"sheetmodified"`, `"sheet_modified"`, `"modified_events"`, `"modified"` will make any insert, delete or cell edit including pastes and undos send an event to your function. Please **note** that this will mean your function will have to return a value to use for cell edits unless the setting `edit_cell_validation` is `False`.
+- Using one of the following `"all_modified_events"`, `"sheetmodified"`, `"sheet_modified"`, `"modified_events"`, `"modified"` will make any insert, delete or cell edit including pastes and undos send an event to your function.
 - For events `"begin_move_columns"`/`"begin_move_rows"` the point where columns/rows will be moved to will be under the `event_data` key `"value"`.
+- For `"begin_edit..."` events the bound function must return a value to open the cell editor with, example [here](https://github.com/ragardner/tksheet/wiki/Version-7#example-custom-right-click-and-text-editor-validation).
 
 **For tksheet versions earlier than `7.0.0`:**
 - Upon an event being triggered the bound function will be sent a [namedtuple](https://docs.python.org/3/library/collections.html#collections.namedtuple) containing variables relevant to that event, use `print()` or similar to see all the variable names in the event. Each event contains different variable names with the exception of `eventname` e.g. `event.eventname`.
@@ -612,48 +691,49 @@ Parameters:
 **For tksheet versions >= `7.0.0`:**
 
 #### **Event Data**
-- Using `extra_bindings()` the function you bind needs to have at least one argument which will receive a `dict` which has the following layout:
+
+Using `extra_bindings()` the function you bind needs to have at least one argument which will receive a `dict`. The values of which can be accessed by dot notation e.g. `event.eventname` or `event.cells.table`. It has the following layout and keys:
 
 ```python
 {
-"eventname": "",
-"sheetname": "",
-"cells": {
-    "table": {},
-    "header": {},
-    "index": {},
-},
-"moved": {
-    "rows": {},
-    "columns": {},
-},
-"added": {
-    "rows": {},
-    "columns": {},
-},
-"deleted": {
-    "rows": {},
-    "columns": {},
-    "header": {},
-    "index": {},
-    "column_widths": {},
-    "row_heights": {},
-    "options": {},
-    "displayed_columns": None,
-    "displayed_rows": None,
-},
-"named_spans": {},
-"selection_boxes": {},
-"selected": tuple(),
-"being_selected": tuple(),
-"data": [],
-"key": "",
-"value": None,
-"loc": tuple(),
-"resized": {
-    "rows": {},
-    "columns": {},
-}
+    "eventname": "",
+    "sheetname": "",
+    "cells": {
+        "table": {},
+        "header": {},
+        "index": {},
+    },
+    "moved": {
+        "rows": {},
+        "columns": {},
+    },
+    "added": {
+        "rows": {},
+        "columns": {},
+    },
+    "deleted": {
+        "rows": {},
+        "columns": {},
+        "header": {},
+        "index": {},
+        "column_widths": {},
+        "row_heights": {},
+        "options": {},
+        "displayed_columns": None,
+        "displayed_rows": None,
+    },
+    "named_spans": {},
+    "selection_boxes": {},
+    "selected": tuple(),
+    "being_selected": tuple(),
+    "data": [],
+    "key": "",
+    "value": None,
+    "loc": tuple(),
+    "resized": {
+        "rows": {},
+        "columns": {},
+    },
 }
 ```
 
@@ -812,55 +892,112 @@ ___
 
 With this function you can unbind things you have bound using the `bind()` function.
 ```python
-unbind(binding)
+unbind(binding: str) -> Sheet
 ```
 
 ___
+
+#### **Validate user cell edits**
+
+With this function you can validate (modify) most user sheet edits, includes cut, paste, delete (including column/row clear), dropdown boxes and cell edits.
+```python
+edit_validation(func: Callable | None = None) -> Sheet
+```
+Parameters:
+- `func` (`Callable`, `None`) must either be a function which will receive a tksheet event dict which looks like [this](https://github.com/ragardner/tksheet/wiki/Version-7#event-data) or `None` which unbinds the function.
+
+Notes:
+- For examples of this function see [here](https://github.com/ragardner/tksheet/wiki/Version-7#basic-use) and [here](https://github.com/ragardner/tksheet/wiki/Version-7#example-custom-right-click-and-text-editor-validation).
 
 #### **Add commands to the in-built right click popup menu**
+
 ```python
-popup_menu_add_command(label, func, table_menu = True, index_menu = True, header_menu = True)
+popup_menu_add_command(
+    label: str,
+    func: Callable,
+    table_menu: bool = True,
+    index_menu: bool = True,
+    header_menu: bool = True,
+    empty_space_menu: bool = True,
+) -> Sheet
 ```
 
 ___
 
-#### **Remove commands added using `popup_menu_add_command()` from the in-built right click popup menu**
+#### **Remove commands added using popup_menu_add_command from the in-built right click popup menu**
+
 ```python
-popup_menu_del_command(label = None)
+popup_menu_del_command(label: str | None = None) -> Sheet
 ```
 - If `label` is `None` then it removes all.
 
 ___
 
 #### **Enable or disable mousewheel, left click etc**
+
 ```python
-basic_bindings(enable = False)
+basic_bindings(enable: bool = False) -> Sheet
 ```
 
 ___
 
 #### **Enable or disable cell edit functionality, including Undo**
+
 ```python
-edit_bindings(enable = False)
+edit_bindings(enable: bool = False) -> Sheet
 ```
 
 ___
 
 #### **Enable or disable the ability to edit a specific cell using the inbuilt text editor**
+
 ```python
-cell_edit_binding(enable = False, keys = [])
+cell_edit_binding(
+    enable: bool = False,
+    keys: list = [],
+) -> Sheet
 ```
 - `keys` can be used to bind more keys to open a cell edit window.
 
 ___
 
+These functions are links to the Sheets own functionality. Functions such as `cut()` rely on whatever is currently selected on the Sheet.
 ```python
-cut(event = None)
-copy(event = None)
-paste(event = None)
-delete(event = None)
-undo(event = None)
+cut(event: object = None) -> Sheet
+copy(event: object = None) -> Sheet
+paste(event: object = None) -> Sheet
+delete(event: object = None) -> Sheet
+undo(event: object = None) -> Sheet
+redo(event: object = None) -> Sheet
 ```
+
+___
+
+#### **Set focus to the Sheet**
+
+```python
+focus_set(
+    canvas: Literal[
+        "table",
+        "header",
+        "row_index",
+        "index",
+        "topleft",
+        "top_left",
+    ] = "table",
+) -> Sheet
+```
+
+___
+
+#### **Get the last event data dict**
+
+```python
+@property
+def event() -> EventDataDict
+```
+- e.g. `last_event_data = sheet.event`
+- Will be empty `EventDataDict` if there is no last event.
 
 ---
 # **Span Objects**
@@ -914,7 +1051,7 @@ span(
     expand: None | str = None,
     formatter_options: dict | None = None,
     **kwargs,
-)
+) -> Span
 """
 Create a span / get an existing span by name
 Returns the created span
@@ -1167,7 +1304,7 @@ print (len(span.rows))
 
 ### **Span methods**
 
-Spans have the following methods:
+Spans have the following methods, all of which return the span object itself so you can chain the functions e.g. `span.options(undo=True).clear().bg = "indianred1"`
 
 #### **Modify a spans attributes**
 
@@ -1189,7 +1326,7 @@ span.options(
     expand: str | None = None,
     formatter_options: dict | None = None,
     **kwargs,
-)
+) -> Span
 ```
 **Note:** that if `None` is used for any of the following parameters then that `Span`s attribute will be unchanged.
 - `type_` (`str`, `None`) if not `None` then must be either an empty string `""` or one of the following: `"format"`, `"highlight"`, `"dropdown"`, `"checkbox"`, `"readonly"`, `"align"`.
@@ -1218,6 +1355,7 @@ span.options(
     - When using `get_data()` will format the returned data.
     - When using `set_data()` will format the data being set but **NOT** create a new formatting rule on the sheet.
 - `**kwargs` you can provide additional keyword arguments to the function for example those used in `span.highlight()` or `span.dropdown()` which are used when applying a named span to a table.
+- This function returns the span instance itself (`self`).
 
 ```python
 # entire sheet
@@ -1271,11 +1409,11 @@ Formats table data, see the help on [formatting](https://github.com/ragardner/tk
 
 ```python
 span.format(
-    formatter_options={},
-    formatter_class=None,
+    formatter_options: dict = {},
+    formatter_class: object = None,
     redraw: bool = True,
     **kwargs,
-)
+) -> Span
 ```
 
 Example:
@@ -1294,7 +1432,7 @@ These examples show the formatting of the entire sheet (not including header and
 Delete any currently existing format rules for parts of the table that are covered by the span. Should not be used where there are data formatting rules created by named spans, see [Named spans](https://github.com/ragardner/tksheet/wiki/Version-7#named-spans) for more information.
 
 ```python
-span.del_format()
+span.del_format() -> Span
 ```
 
 Example:
@@ -1313,7 +1451,7 @@ span.highlight(
     end: bool | None = None,
     overwrite: bool = False,
     redraw: bool = True,
-)
+) -> Span
 ```
 
 Example:
@@ -1333,7 +1471,7 @@ sheet["A"].fg = "black"
 Delete any currently existing highlights for parts of the sheet that are covered by the span. Should not be used where there are highlights created by named spans, see [Named spans](https://github.com/ragardner/tksheet/wiki/Version-7#named-spans) for more information.
 
 ```python
-span.dehighlight()
+span.dehighlight() -> Span
 ```
 
 Example:
@@ -1357,7 +1495,7 @@ span.dropdown(
     search_function: Callable = dropdown_search_function,
     validate_input: bool = True,
     text: None | str = None,
-)
+) -> Span
 ```
 
 Example:
@@ -1373,7 +1511,7 @@ sheet["D"].dropdown(
 Delete dropdown boxes for parts of the sheet that are covered by the span. Should not be used where there are dropdown box rules created by named spans, see [Named spans](https://github.com/ragardner/tksheet/wiki/Version-7#named-spans) for more information.
 
 ```python
-span.del_dropdown()
+span.del_dropdown() -> Span
 ```
 
 Example:
@@ -1394,7 +1532,7 @@ span.checkbox(
     redraw: bool = True,
     check_function: Callable | None = None,
     text: str = "",
-)
+) -> Span
 ```
 
 Example:
@@ -1410,7 +1548,7 @@ sheet["D"].checkbox(
 Delete check boxes for parts of the sheet that are covered by the span. Should not be used where there are check box rules created by named spans, see [Named spans](https://github.com/ragardner/tksheet/wiki/Version-7#named-spans) for more information.
 
 ```python
-span.del_checkbox()
+span.del_checkbox() -> Span
 ```
 
 Example:
@@ -1425,7 +1563,7 @@ checkbox_span.del_checkbox()
 Create a readonly rule for parts of the table that are covered by the span.
 
 ```python
-span.readonly(readonly: bool = True)
+span.readonly(readonly: bool = True) -> Span
 ```
 - Using `span.readonly(False)` deletes any existing readonly rules for the span. Should not be used where there are readonly rules created by named spans, see [Named spans](https://github.com/ragardner/tksheet/wiki/Version-7#named-spans) for more information.
 
@@ -1437,7 +1575,7 @@ Create a text alignment rule for parts of the sheet that are covered by the span
 span.align(
     align: str | None,
     redraw: bool = True,
-)
+) -> Span
 ```
 - `align` (`str`, `None`) must be either:
     - `None` - clears the alignment rule
@@ -1455,7 +1593,7 @@ sheet["D"].align("right")
 Delete text alignment rules for parts of the sheet that are covered by the span. Should not be used where there are alignment rules created by named spans, see [Named spans](https://github.com/ragardner/tksheet/wiki/Version-7#named-spans) for more information.
 
 ```python
-span.del_align()
+span.del_align() -> Span
 ```
 
 Example:
@@ -1472,7 +1610,7 @@ Clear cell data from all cells that are covered by the span.
 span.clear(
     undo: bool | None = None,
     redraw: bool = True,
-)
+) -> Span
 ```
 - `undo` (`bool`, `None`) When `True` if undo is enabled for the end user they will be able to undo the clear change.
 
@@ -1491,7 +1629,7 @@ The attribute `span.transposed` (`bool`) is used by data getting and setting fun
 You can toggle the transpotition of the span by using:
 
 ```python
-span.transpose()
+span.transpose() -> Span
 ```
 
 If the attribute is already `True` this makes it `False` and vice versa.
@@ -1513,7 +1651,7 @@ print (span.transposed)
 Expand the spans area either all the way to the right (x axis) or all the way down (y axis) or both.
 
 ```python
-span.expand(direction: str = "both")
+span.expand(direction: str = "both") -> Span
 ```
 - `direction` (`None`, `str`) must be either `None` or:
     - `"table"`/`"both"` expand the span both down and right from the span start to the ends of the table.
@@ -1724,25 +1862,24 @@ ___
 This function is useful if you need a lot of sheet data, and can use one row at a time (may save memory use in certain scenarios). It does not use spans.
 
 ```python
-yield_sheet_rows(get_displayed = False,
-                 get_header = False,
-                 get_index = False,
-                 get_index_displayed = True,
-                 get_header_displayed = True,
-                 only_rows = None,
-                 only_columns = None)
+yield_sheet_rows(
+    get_displayed: bool = False,
+    get_header: bool = False,
+    get_index: bool = False,
+    get_index_displayed: bool = True,
+    get_header_displayed: bool = True,
+    only_rows: int | Iterator[int] | None = None,
+    only_columns: int | Iterator[int] | None = None,
+) -> Iterator[list[object]]
 ```
-Note:
-- The following keyword arguments both behave the same way for `yield_sheet_rows()` and `get_sheet_data()`.
-
 Parameters:
 - `get_displayed` (`bool`) if `True` it will return cell values as they are displayed on the screen. If `False` it will return any underlying data, for example if the cell is formatted.
 - `get_header` (`bool`) if `True` it will return the header of the sheet even if there is not one.
 - `get_index` (`bool`) if `True` it will return the index of the sheet even if there is not one.
 - `get_index_displayed` (`bool`) if `True` it will return whatever index values are displayed on the screen, for example if there is a dropdown box with `text` set.
 - `get_header_displayed` (`bool`) if `True` it will return whatever header values are displayed on the screen, for example if there is a dropdown box with `text` set.
-- `only_rows` (`None`, `iterable`) with this argument you can supply an iterable of row indexes in any order to be the only rows that are returned.
-- `only_columns` (`None`, `iterable`) with this argument you can supply an iterable of column indexes in any order to be the only columns that are returned.
+- `only_rows` (`None`, `iterable`) with this argument you can supply an iterable of `int` row indexes in any order to be the only rows that are returned.
+- `only_columns` (`None`, `iterable`) with this argument you can supply an iterable of `int` column indexes in any order to be the only columns that are returned.
 
 ___
 
@@ -1790,45 +1927,33 @@ print (search_value in self.sheet)
 
 ___
 
-#### **Other data getting functions**
-
-Get a single cell:
-```python
-get_cell_data(r, c, get_displayed = False)
-```
-
-Get a row:
-```python
-get_row_data(r,
-             get_displayed = False,
-             get_index = False,
-             get_index_displayed = True,
-             only_columns = None)
-```
-
-Get a column:
-```python
-get_column_data(c,
-                get_displayed = False,
-                get_header = False,
-                get_header_displayed = True,
-                only_rows = None)
-```
-- The above arguments behave the same way as for `yield_sheet_rows()`.
-
-___
-
 #### **Get the number of rows in the sheet**
+
 ```python
-get_total_rows(include_index = False)
+get_total_rows(include_index: bool = False) -> int
 ```
 
 ___
 
 #### **Get the number of columns in the sheet**
+
 ```python
-get_total_columns(include_header = False)
+get_total_columns(include_header: bool = False) -> int
 ```
+
+___
+
+#### **Get a value for a particular cell if that cell was empty**
+
+```python
+get_value_for_empty_cell(
+    r: int,
+    c: int,
+    r_ops: bool = True,
+    c_ops: bool = True,
+) -> object
+```
+- `r_ops`/`c_ops` when both are `True` it will take into account whatever cell/row/column options exist. When just `r_ops` is `True` it will take into account row options only and when just `c_ops` is `True` it will take into account column options only.
 
 ---
 # **Setting Sheet Data**
@@ -1840,16 +1965,18 @@ Fundamentally, there are two ways to set table data:
 #### **Overwriting the table**
 
 ```python
-set_sheet_data(data: list | tuple | None = None,
-               reset_col_positions: bool = True,
-               reset_row_positions: bool = True,
-               redraw: bool = True,
-               verify: bool = False,
-               reset_highlights: bool = False,
-               keep_formatting: bool = True,
-               delete_options: bool = False,
-)
+set_sheet_data(
+    data: list | tuple | None = None,
+    reset_col_positions: bool = True,
+    reset_row_positions: bool = True,
+    redraw: bool = True,
+    verify: bool = False,
+    reset_highlights: bool = False,
+    keep_formatting: bool = True,
+    delete_options: bool = False,
+) -> object
 ```
+Parameters:
 - `data` (`list`) has to be a list of lists for full functionality, for display only a list of tuples or a tuple of tuples will work.
 - `reset_col_positions` and `reset_row_positions` (`bool`) when `True` will reset column widths and row heights.
 - `redraw` (`bool`) refreshes the table after setting new data.
@@ -1858,7 +1985,8 @@ set_sheet_data(data: list | tuple | None = None,
 - `keep_formatting` (`bool`) when `True` re-applies any prior formatting rules to the new data, if `False` all prior formatting rules are deleted.
 - `delete_options` (`bool`) when `True` all table options such as dropdowns, check boxes, formatting, highlighting etc. are deleted.
 
-**Note:** this function does not impact the sheet header or index.
+Notes:
+- This function does not impact the sheet header or index.
 
 ___
 
@@ -1968,23 +2096,10 @@ self.sheet["B2"].data = [["B2 new val", "C2 new val"],
 # or instead using sheet.span() cells B2, C2, B3, C3 get new values
 self.sheet.span("B2").data = [["B2 new val", "C2 new val"],
                               ["B3 new val", "C3 new val"]]
-```
 
-You can also use the `Sheet` function `set_data()` using the same methodology as above.
-
-```python
-set_data(
-    *key: CreateSpanTypes,
-    data: object = None,
-    undo: bool | None = None,
-    redraw: bool = True,
-) -> None
-```
-
-Example:
-```python
-# create a span which encompasses the entire table, header and index
-# all data values, no displayed values
+"""
+SETTING CELL AREA DATA INCLUDING HEADER AND INDEX
+"""
 self.sheet_span = self.sheet.span(
     header=True,
     index=True,
@@ -1998,153 +2113,323 @@ self.sheet_span.data = [["",  "A",  "B",  "C"]
                         ["2", "A2", "B2", "C2"]]
 ```
 
-#### **Insert a row into the sheet**
+You can also use the `Sheet` function `set_data()`.
+
 ```python
-insert_row(values = None,
-           idx = "end",
-           height = None,
-           deselect_all = False,
-           add_columns = False,
-           mod_row_positions = True,
-           redraw = True)
+set_data(
+    *key: CreateSpanTypes,
+    data: object = None,
+    undo: bool | None = None,
+    redraw: bool = True,
+) -> EventDataDict
 ```
-- Leaving `values` as `None` inserts an empty row, e.g. `insert_row()` will append an empty row to the sheet.
+
+Example:
+```python
+self.sheet.set_data(
+    "A1",
+    [["",  "A",  "B",  "C"]
+     ["1", "A1", "B1", "C1"],
+     ["2", "A2", "B2", "C2"]],
+)
+```
+
+You can clear cells/rows/columns using a [spans `clear()` function](https://github.com/ragardner/tksheet/wiki/Version-7#using-a-span-to-clear-cells) or the Sheets `clear()` function. Below is the Sheets clear function:
+
+```python
+clear(
+    *key: CreateSpanTypes,
+    undo: bool | None = None,
+    redraw: bool = True,
+) -> EventDataDict
+```
+- `undo` when `True` adds the change to the Sheets undo stack.
+
+#### **Insert a row into the sheet**
+
+```python
+insert_row(
+    row: list[object] | tuple[object] | None = None,
+    idx: str | int = "end",
+    height: int | None = None,
+    row_index: bool = False,
+    undo: bool = False,
+    redraw: bool = True,
+) -> EventDataDict
+```
+Parameters:
+- Leaving `row` as `None` inserts an empty row, e.g. `insert_row()` will append an empty row to the sheet.
 - `height` is the new rows displayed height in pixels, leave as `None` for default.
-- `add_columns` checks the rest of the sheets rows are at least the length as the new row, leave as `False` for better performance.
+- `row_index` when `True` indicates there is a row index value at the start of the row.
+- `undo` when `True` adds the change to the Sheets undo stack.
 
 ___
 
 #### **Insert a column into the sheet**
+
 ```python
-insert_column(values = None,
-              idx = "end",
-              width = None,
-              deselect_all = False,
-              add_rows = True,
-              equalize_data_row_lengths = True,
-              mod_column_positions = True,
-              redraw = False)
+insert_column(
+    column: list[object] | tuple[object] | None = None,
+    idx: str | int = "end",
+    width: int | None = None,
+    header: bool = False,
+    undo: bool = False,
+    redraw: bool = True,
+) -> EventDataDict
 ```
+Parameters:
+- Leaving `column` as `None` inserts an empty column, e.g. `insert_column()` will append an empty column to the sheet.
+- `width` is the new columns displayed width in pixels, leave as `None` for default.
+- `header` when `True` indicates there is a header value at the start of the column.
+- `undo` when `True` adds the change to the Sheets undo stack.
 
 ___
 
 #### **Insert multiple columns into the sheet**
+
 ```python
-insert_columns(columns = 1, idx = "end", widths = None, deselect_all = False, add_rows = True, equalize_data_row_lengths = True,
-               mod_column_positions = True,
-               redraw = False)
+insert_columns(
+    columns: list[tuple[object] | list[object]] | tuple[tuple[object] | list[object]] | int = 1,
+    idx: str | int = "end",
+    widths: list[int] | tuple[int] | None = None,
+    headers: bool = False,
+    create_selections: bool = True,
+    undo: bool = False,
+    redraw: bool = True,
+) -> EventDataDict
 ```
-- `columns` can be either `int` or iterable of iterables.
+Parameters:
+- `columns` if `int` will insert blank columns.
+- `widths` are the new columns displayed widths in pixels, leave as `None` for default.
+- `headers` when `True` indicates there are headers values at the start of each column.
+- `undo` when `True` adds the change to the Sheets undo stack.
 
 ___
 
 #### **Insert multiple rows into the sheet**
+
 ```python
-insert_rows(rows = 1,
-            idx = "end",
-            heights = None,
-            deselect_all = False,
-            add_columns = True,
-            mod_row_positions = True,
-            redraw = True)
+insert_rows(
+    rows: list[tuple[object] | list[object]] | tuple[tuple[object] | list[object]] | int = 1,
+    idx: str | int = "end",
+    heights: list[int] | tuple[int] | None = None,
+    row_index: bool = False,
+    undo: bool = False,
+    redraw: bool = True,
+) -> EventDataDict
 ```
-- `rows` can be either `int` or iterable of iterables.
+Parameters:
+- `rows` if `int` will insert blank rows.
+- `heights` are the new rows displayed heights in pixels, leave as `None` for default.
+- `row_index` when `True` indicates there are row index values at the start of each row.
+- `undo` when `True` adds the change to the Sheets undo stack.
+
+___
+
+#### **Delete a row from the sheet**
+
+```python
+del_row(
+    idx: int = 0,
+    data_indexes: bool = False,
+    undo: bool = False,
+    redraw: bool = True,
+) -> EventDataDict
+```
+Parameters:
+- `idx` is the row to delete.
+- `data_indexes` only applicable when there are hidden rows. When `False` it makes the `idx` represent a displayed row and not the underlying Sheet data row. When `True` the index represent a data index.
+- `undo` when `True` adds the change to the Sheets undo stack.
+
+___
+
+#### **Delete multiple rows from the sheet**
+
+```python
+del_rows(
+    rows: int | Iterator,
+    data_indexes: bool = False,
+    undo: bool = False,
+    redraw: bool = True,
+) -> EventDataDict
+```
+Parameters:
+- `rows` can be either `int` or an iterable of `int`s representing row indexes.
+- `data_indexes` only applicable when there are hidden rows. When `False` it makes the `rows` indexes represent displayed rows and not the underlying Sheet data rows. When `True` the indexes represent data indexes.
+- `undo` when `True` adds the change to the Sheets undo stack.
+
+___
+
+#### **Delete a column from the sheet**
+
+```python
+del_column(
+    idx: int = 0,
+    data_indexes: bool = False,
+    undo: bool = False,
+    redraw: bool = True,
+) -> EventDataDict
+```
+Parameters:
+- `idx` is the column to delete.
+- `data_indexes` only applicable when there are hidden columns. When `False` it makes the `idx` represent a displayed column and not the underlying Sheet data column. When `True` the index represent a data index.
+- `undo` when `True` adds the change to the Sheets undo stack.
+
+___
+
+#### **Delete multiple columns from the sheet**
+
+```python
+del_columns(
+    columns: int | Iterator,
+    data_indexes: bool = False,
+    undo: bool = False,
+    redraw: bool = True,
+) -> EventDataDict
+```
+Parameters:
+- `columns` can be either `int` or an iterable of `int`s representing column indexes.
+- `data_indexes` only applicable when there are hidden columns. When `False` it makes the `columns` indexes represent displayed columns and not the underlying Sheet data columns. When `True` the indexes represent data indexes.
+- `undo` when `True` adds the change to the Sheets undo stack.
+
+___
+
+Expands or contracts the sheet **data** dimensions.
+```python
+sheet_data_dimensions(
+    total_rows: int | None = None,
+    total_columns: int | None = None,
+) -> Sheet
+```
+Parameters:
+- `total_rows` sets the Sheets number of data rows.
+- `total_columns` sets the Sheets number of data columns.
 
 ___
 
 ```python
-sheet_data_dimensions(total_rows = None, total_columns = None)
+set_sheet_data_and_display_dimensions(
+    total_rows: int | None = None,
+    total_columns: int | None = None,
+) -> Sheet
 ```
+Parameters:
+- `total_rows` when `int` will set the number of the Sheets data and display rows by deleting or adding rows.
+- `total_columns` when `int` will set the number of the Sheets data and display columns by deleting or adding columns.
 
 ___
 
 ```python
-delete_row(idx = 0, deselect_all = False, redraw = True)
+total_rows(
+    number: int | None = None,
+    mod_positions: bool = True,
+    mod_data: bool = True,
+) -> int | Sheet
 ```
+Parameters:
+- `number` sets the Sheets number of data rows. When `None` function will return the Sheets number of data rows including the number of rows in the index.
+- `mod_positions` when `True` also sets the number of displayed rows.
+- `mod_data` when `True` also sets the number of data rows.
 
 ___
 
 ```python
-delete_rows(rows: set = set(), deselect_all = False, redraw = True)
+total_columns(
+    number: int | None = None,
+    mod_positions: bool = True,
+    mod_data: bool = True,
+) -> int | Sheet
 ```
-- Does not maintain selections.
+Parameters:
+- `number` sets the Sheets number of data columns. When `None` function will return the Sheets number of data columns including the number of columns in the header.
+- `mod_positions` when `True` also sets the number of displayed columns.
+- `mod_data` when `True` also sets the number of data columns.
 
 ___
 
+#### **Move a single row to a new location**
+
 ```python
-total_rows(number = None, mod_positions = True, mod_data = True)
+move_row(
+    row: int,
+    moveto: int,
+) -> tuple[dict, dict, dict]
 ```
+- Note that `row` and `moveto` indexes represent displayed indexes and not data. When there are hidden rows this is an important distinction, otherwise it is not at all important. To specifically use data indexes use the function `move_rows()`.
 
 ___
 
+#### **Move a single column to a new location**
+
 ```python
-total_columns(number = None, mod_positions = True, mod_data = True)
+move_column(
+    column: int,
+    moveto: int,
+) -> tuple[dict, dict, dict]
 ```
+- Note that `column` and `moveto` indexes represent displayed indexes and not data. When there are hidden columns this is an important distinction, otherwise it is not at all important. To specifically use data indexes use the function `move_columns()`.
 
 ___
 
+#### **Move any rows to a new location**
+
 ```python
-set_sheet_data_and_display_dimensions(total_rows = None, total_columns = None)
+move_rows(
+    move_to: int | None = None,
+    to_move: list[int] | None = None,
+    move_data: bool = True,
+    data_indexes: bool = False,
+    create_selections: bool = True,
+    undo: bool = False,
+    redraw: bool = True,
+) -> tuple[dict, dict, dict]
 ```
+Parameters:
+- `move_to` is the new start index for the rows to be moved to.
+- `to_move` is a `list` of row indexes to move to that new position, they will appear in the same order provided.
+- `move_data` when `True` moves not just the displayed row positions but the Sheet data as well.
+- `data_indexes` is only applicable when there are hidden rows. When `False` it makes the `move_to` and `to_move` indexes represent displayed rows and not the underlying Sheet data rows. When `True` the indexes represent data indexes.
+- `create_selections` creates new selection boxes based on where the rows have moved.
+- `undo` when `True` adds the change to the Sheets undo stack.
+
+Notes:
+- The rows in `to_move` do **not** have to be contiguous.
 
 ___
 
-```python
-move_row(row, moveto)
-```
-
-___
+#### **Move any columns to a new location**
 
 ```python
-move_rows(moveto: int, to_move_min: int, number_of_rows: int, move_data: bool = True, index_type = "displayed", create_selections: bool = True, redraw = False)
+move_columns(
+    move_to: int | None = None,
+    to_move: list[int] | None = None,
+    move_data: bool = True,
+    data_indexes: bool = False,
+    create_selections: bool = True,
+    undo: bool = False,
+    redraw: bool = True,
+) -> tuple[dict, dict, dict]
 ```
-- `to_move_min` is the first row in the series of rows.
-- `index_type` (`str`) either `"displayed"` or `"data"`
+Parameters:
+- `move_to` is the new start index for the columns to be moved to.
+- `to_move` is a `list` of column indexes to move to that new position, they will appear in the same order provided.
+- `move_data` when `True` moves not just the displayed column positions but the Sheet data as well.
+- `data_indexes` is only applicable when there are hidden columns. When `False` it makes the `move_to` and `to_move` indexes represent displayed columns and not the underlying Sheet data columns. When `True` the indexes represent data indexes.
+- `create_selections` creates new selection boxes based on where the columns have moved.
+- `undo` when `True` adds the change to the Sheets undo stack.
 
-___
-
-```python
-delete_column(idx = 0, deselect_all = False, redraw = True)
-```
-
-___
-
-```python
-delete_columns(columns: set = set(), deselect_all = False, redraw = True)
-```
-- Does not maintain selections.
-
-___
-
-```python
-move_column(column, moveto)
-```
-
-___
-
-```python
-move_columns(moveto: int, to_move_min: int, number_of_columns: int, move_data: bool = True, index_type = "displayed", create_selections: bool = True, redraw = False)
-```
-- `to_move_min` is the first column in the series of columns.
-- `index_type` (`str`) either `"displayed"` or `"data"`, e.g. if columns are hidden and you want to supply the function with data indexes not sheet displayed indexes.
+Notes:
+- The columns in `to_move` do **not** have to be contiguous.
 
 ___
 
 #### **Make all data rows the same length**
+
 ```python
-equalize_data_row_lengths()
+equalize_data_row_lengths(include_header: bool = False) -> int
 ```
 - Makes every list in the table have the same number of elements, goes by longest list. This will only affect the data variable, not visible columns.
-
-___
-
-Modify widget height and width in pixels
-```python
-height_and_width(height = None, width = None)
-```
-- `height` (`int`) set a height in pixels
-- `width` (`int`) set a width in pixels
-If both arguments are `None` then table will reset to default tkinter canvas dimensions.
+- Returns the new row length for all rows in the Sheet.
 
 ---
 # **Highlighting Cells**
@@ -2319,15 +2604,15 @@ ___
 #### **Get chosen dropdown boxes values**
 
 ```python
-get_dropdown_values(r = 0, c = 0)
+get_dropdown_values(r: int = 0, c: int = 0) -> None | list
 ```
 
 ```python
-get_header_dropdown_values(c = 0)
+get_header_dropdown_values(c: int = 0) -> None | list
 ```
 
 ```python
-get_index_dropdown_values(r = 0)
+get_index_dropdown_values(r: int = 0) -> None | list
 ```
 
 ___
@@ -2335,34 +2620,64 @@ ___
 #### **Set the values and cell value of a chosen dropdown box**
 
 ```python
-set_dropdown_values(r = 0, c = 0, set_existing_dropdown = False, values = [], set_value = None)
+set_dropdown_values(
+    r: int = 0,
+    c: int = 0,
+    set_existing_dropdown: bool = False,
+    values: list = [],
+    set_value: object = None,
+) -> Sheet
 ```
 
 ```python
-set_header_dropdown_values(c = 0, set_existing_dropdown = False, values = [], set_value = None)
+set_header_dropdown_values(
+    c: int = 0,
+    set_existing_dropdown: bool = False,
+    values: list = [],
+    set_value: object = None,
+) -> Sheet
 ```
 
 ```python
-set_index_dropdown_values(r = 0, set_existing_dropdown = False, values = [], set_value = None)
+set_index_dropdown_values(
+    r: int = 0,
+    set_existing_dropdown: bool = False,
+    values: list = [],
+    set_value: object = None,
+) -> Sheet
 ```
+Parameters:
 - `set_existing_dropdown` if `True` takes priority over `r` and `c` and sets the values of the last popped open dropdown box (if one one is popped open, if not then an `Exception` is raised).
 - `values` (`list`, `tuple`)
 - `set_value` (`str`, `None`) if not `None` will try to set the value of the chosen cell to given argument.
 
 ___
 
-#### **Set and get bound dropdown functions**
+#### **Set or get bound dropdown functions**
 
 ```python
-dropdown_functions(r, c, selection_function = "", modified_function = "")
+dropdown_functions(
+    r: int,
+    c: int,
+    selection_function: str | Callable = "",
+    modified_function: str | Callable = "",
+) -> None | dict
 ```
 
 ```python
-header_dropdown_functions(c, selection_function = "", modified_function = "")
+header_dropdown_functions(
+    c: int,
+    selection_function: str | Callable = "",
+    modified_function: str | Callable = "",
+) -> None | dict
 ```
 
 ```python
-index_dropdown_functions(r, selection_function = "", modified_function = "")
+index_dropdown_functions(
+    r: int,
+    selection_function: str | Callable = "",
+    modified_function: str | Callable = "",
+) -> None | dict
 ```
 
 ___
@@ -2370,7 +2685,7 @@ ___
 #### **Get a dictionary of all dropdown boxes**
 
 ```python
-get_dropdowns()
+get_dropdowns() -> dict
 ```
 Returns:
 ```python
@@ -2384,11 +2699,11 @@ Returns:
 ```
 
 ```python
-get_header_dropdowns()
+get_header_dropdowns() -> dict
 ```
 
 ```python
-get_index_dropdowns()
+get_index_dropdowns() -> dict
 ```
 
 ___
@@ -2396,15 +2711,15 @@ ___
 #### **Open a dropdown box**
 
 ```python
-open_dropdown(r, c)
+open_dropdown(r: int, c: int) -> Sheet
 ```
 
 ```python
-open_header_dropdown(c)
+open_header_dropdown(c: int) -> Sheet
 ```
 
 ```python
-open_index_dropdown(r)
+open_index_dropdown(r: int) -> Sheet
 ```
 
 ___
@@ -2412,16 +2727,17 @@ ___
 #### **Close a dropdown box**
 
 ```python
-close_dropdown(r, c)
+close_dropdown(r: int, c: int) -> Sheet
 ```
 
 ```python
-close_header_dropdown(c)
+close_header_dropdown(c: int) -> Sheet
 ```
 
 ```python
-close_index_dropdown(r)
+close_index_dropdown(r: int) -> Sheet
 ```
+Notes:
 - Also destroys any opened text editor windows.
 
 ---
@@ -2503,31 +2819,37 @@ self.sheet.del_checkbox("D")
 ```
 
 #### **Set or toggle a check box**
+
 ```python
-click_checkbox(r, c, checked = None)
+click_checkbox(
+    *key: CreateSpanTypes,
+    checked: bool | None = None,
+    redraw: bool = True,
+) -> Span
 ```
 
 ```python
-click_header_checkbox(c, checked = None)
+click_header_checkbox(c: int, checked: bool | None = None) -> Sheet
 ```
 
 ```python
-click_index_checkbox(r, checked = None)
+click_index_checkbox(r: int, checked: bool | None = None) -> Sheet
 ```
 
 ___
 
 #### **Get a dictionary of all check box dictionaries**
+
 ```python
-get_checkboxes()
+get_checkboxes() -> dict
 ```
 
 ```python
-get_header_checkboxes()
+get_header_checkboxes() -> dict
 ```
 
 ```python
-get_index_checkboxes()
+get_index_checkboxes() -> dict
 ```
 
 ---
@@ -2602,16 +2924,23 @@ del_format(
 #### **Delete all formatting**
 
 ```python
-del_all_formatting(clear_values: bool = False)
+del_all_formatting(clear_values: bool = False) -> Sheet
 ```
 - `clear_values` (`bool`) if true, all the sheets cell values will be cleared.
 
 #### **Reapply formatting to entire sheet**
 
 ```python
-reapply_formatting()
+reapply_formatting() -> Sheet
 ```
 - Useful if you have manually changed the entire sheets data using `sheet.MT.data = ` and want to reformat the sheet using any existing formatting you have set.
+
+#### **Check if a cell is formatted**
+
+```python
+formatted(r: int, c: int) -> dict
+```
+- If the cell is formatted function returns a `dict` with all the format keyword arguments. The `dict` will be empty if the cell is not formatted.
 
 ### **Formatters**
 
@@ -2630,7 +2959,7 @@ formatter(
     post_format_function: Callable | None = None,
     clipboard_function: Callable | None = None,
     **kwargs,
-)
+) -> dict
 ```
 
 This is the generic formatter options interface. You can use this to create your own custom formatters. The following options are available. Note that all these options can also be passed to the `format_cell()` function as keyword arguments and are available as attributes for all formatters. You can provide functions of your own creation for all the below arguments which take functions if you require.
@@ -2656,7 +2985,7 @@ int_formatter(
     to_str_function: Callable = to_str,
     invalid_value: object = "NaN",
     **kwargs,
-)
+) -> dict
 ```
 
 Parameters:
@@ -2680,9 +3009,8 @@ float_formatter(
     invalid_value: object = "NaN",
     decimals: int = 2,
     **kwargs
-)
+) -> dict
 ```
-
 Parameters:
  - `format_function` (`function`) a function that takes a string and returns a `float`. By default, this is set to the in-built `tksheet.to_float`. This function will always convert percentages to their decimal equivalent, for example `"5%"` will be converted to `0.05`.
  - `to_str_function` (`function`) By default, this is set to the in-built `tksheet.float_to_str`, which will display the float to the specified number of decimal places.
@@ -2705,9 +3033,8 @@ percentage_formatter(
     invalid_value: object = "NaN",
     decimals: int = 0,
     **kwargs,
-)
+) -> dict
 ```
-
 Parameters:
  - `format_function` (`function`) a function that takes a string and returns a `float`. By default, this is set to the in-built `tksheet.to_float`. This function will always convert percentages to their decimal equivalent, for example `"5%"` will be converted to `0.05`.
  - `to_str_function` (`function`) By default, this is set to the in-built `tksheet.percentage_to_str`, which will display the float as a percentage to the specified number of decimal places. For example, `0.05` will be displayed as `"5.0%"`.
@@ -2729,9 +3056,8 @@ bool_formatter(
     truthy: set = truthy,
     falsy: set = falsy,
     **kwargs,
-)
+) -> dict
 ```
-
 Parameters:
  - `format_function` (`function`) a function that takes a string and returns a `bool`. By default, this is set to the in-built `tksheet.to_bool`.
  - `to_str_function` (`function`) By default, this is set to the in-built `tksheet.bool_to_str`, which will display the boolean as `"True"` or `"False"`.
@@ -2818,9 +3144,8 @@ Whether cells, rows or columns are readonly depends on the [`kind`](https://gith
 readonly(
     *key: CreateSpanTypes,
     readonly: bool = True,
-)
+) -> Span
 ```
-
  Parameters:
 - `key` (`CreateSpanTypes`) either a span or a type which can create a span. See [here](https://github.com/ragardner/tksheet/wiki/Version-7#creating-a-span) for more information on the types that can create a span.
 - `readonly` (`bool`) `True` to create a rule and `False` to delete one created without the use of named spans.
@@ -2848,7 +3173,6 @@ self.sheet.readonly(
     readonly=False,
 )
 ```
-
  Parameters:
 - `key` (`CreateSpanTypes`) either a span or a type which can create a span. See [here](https://github.com/ragardner/tksheet/wiki/Version-7#creating-a-span) for more information on the types that can create a span.
 - `readonly` (`bool`) `True` to create a rule and `False` to delete one created without the use of named spans.
@@ -2861,14 +3185,19 @@ self.sheet.readonly(
 - Font arguments require a three tuple e.g. `("Arial", 12, "normal")` or `("Arial", 12, "bold")` or `("Arial", 12, "italic")`
 - The table and index currently share a font, it's not possible to change the index font separate from the table font.
 
-**Set the table and index font:**
+**Set the table and index font**
+
 ```python
-font(newfont = None, reset_row_positions = True)
+font(
+    newfont: tuple[str, int, str] | None = None,
+    reset_row_positions: bool = True,
+) -> tuple[str, int, str]
 ```
 
-**Set the header font:**
+**Set the header font**
+
 ```python
-header_font(newfont = None)
+header_font(newfont: tuple[str, int, str] | None = None) -> tuple[str, int, str]
 ```
 
 ### **Text Alignment**
@@ -2886,20 +3215,28 @@ Unfortunately vertical alignment is not available.
 
 Set the text alignment for the whole of the table (doesn't include index/header).
 ```python
-table_align(align = None, redraw = True)
+table_align(
+    align: str = None,
+    redraw: bool = True,
+) -> str | Sheet
 ```
 
 Set the text alignment for the whole of the header.
 ```python
-header_align(align = None, redraw = True)
+header_align(
+    align: str = None,
+    redraw: bool = True,
+) -> str | Sheet
 ```
 
 Set the text alignment for the whole of the index.
 ```python
-row_index_align(align = None, redraw = True)
+row_index_align(
+    align: str = None,
+    redraw: bool = True,
+) -> str | Sheet
 
-#same as row_index_align()
-index_align(align = None, redraw = True)
+# can also use index_align() which behaves the same
 ```
 
 #### **Creating a specific cell row or column text alignment rule**
@@ -2921,7 +3258,7 @@ align(
     *key: CreateSpanTypes,
     align: str | None = None,
     redraw: bool = True,
-)
+) -> Span
 ```
 
  Parameters:
@@ -2943,7 +3280,7 @@ Otherwise you can use either of the following methods to delete/remove specific 
 del_align(
     *key: CreateSpanTypes,
     redraw: bool = True,
-)
+) -> Span
 ```
 
  Parameters:
@@ -2953,24 +3290,24 @@ del_align(
 
 Cell text alignments:
 ```python
-get_cell_alignments()
+get_cell_alignments() -> dict
 ```
 
 Row text alignments:
 ```python
-get_row_alignments()
+get_row_alignments() -> dict
 ```
 
 Column text alignments:
 ```python
-get_column_alignments()
+get_column_alignments() -> dict
 ```
 
 ---
 # **Getting Selected Cells**
 
 ```python
-get_currently_selected()
+get_currently_selected() -> tuple | CurrentlySelectedClass
 ```
 - Returns `namedtuple` of `(row, column, type_, tags)` e.g. `(0, 0, "column", (tags))`
    - `type_` can be `"row"`, `"column"` or `"cell"`
@@ -3000,83 +3337,100 @@ if currently_selected:
 ___
 
 ```python
-get_selected_rows(get_cells = False, get_cells_as_rows = False, return_tuple = False)
+get_selected_rows(
+    get_cells: bool = False,
+    get_cells_as_rows: bool = False,
+    return_tuple: bool = False,
+) -> tuple | set
 ```
 
 ___
 
 ```python
-get_selected_columns(get_cells = False, get_cells_as_columns = False, return_tuple = False)
+get_selected_columns(
+    get_cells: bool = False,
+    get_cells_as_columns: bool = False,
+    return_tuple: bool = False,
+) -> tuple | set
 ```
 
 ___
 
 ```python
-get_selected_cells(get_rows = False, get_columns = False, sort_by_row = False, sort_by_column = False)
+get_selected_cells(
+    get_rows: bool = False,
+    get_columns: bool = False,
+    sort_by_row: bool = False,
+    sort_by_column: bool = False,
+) -> list | set
 ```
 
 ___
 
 ```python
-get_all_selection_boxes()
+get_all_selection_boxes() -> tuple[tuple[int, int, int, int]]
 ```
 
 ___
 
 ```python
-get_all_selection_boxes_with_types()
+get_all_selection_boxes_with_types() -> list[tuple[tuple[int, int, int, int], str]]
 ```
 
 ___
 
 #### **Check if cell is selected**
+
 ```python
-cell_selected(r, c)
+cell_selected(r: int, c: int) -> bool
 ```
-- Returns `bool`.
 
 ___
 
 #### **Check if row is selected**
+
 ```python
-row_selected(r)
+row_selected(r: int) -> bool
 ```
-- Returns `bool`.
 
 ___
 
 #### **Check if column is selected**
+
 ```python
-column_selected(c)
+column_selected(c: int) -> bool
 ```
-- Returns `bool`.
 
 ___
 
 #### **Check if any cells, rows or columns are selected, there are options for exclusions**
+
 ```python
-anything_selected(exclude_columns = False, exclude_rows = False, exclude_cells = False)
+anything_selected(
+    exclude_columns: bool = False,
+    exclude_rows: bool = False,
+    exclude_cells: bool = False,
+) -> bool
 ```
-- Returns `bool`.
 
 ___
 
 #### **Check if user has the entire table selected**
-```python
-all_selected()
-```
-- Returns `bool`.
-
-___
 
 ```python
-get_ctrl_x_c_boxes()
+all_selected() -> bool
 ```
 
 ___
 
 ```python
-get_selected_min_max()
+get_ctrl_x_c_boxes() -> tuple[dict[tuple[int, int, int, int], str], int]
+```
+
+___
+
+```python
+get_selected_min_max() -> tuple[int, int, int, int] | tuple[None, None, None, None]
 ```
 - returns `(min_y, min_x, max_y, max_x)` of any selections including rows/columns.
 
@@ -3084,93 +3438,143 @@ get_selected_min_max()
 # **Modifying Selected Cells**
 
 ```python
-set_currently_selected(row, column, type_ = "cell", selection_binding = True)
-```
-- `type_` (`str`) either `"cell"`, `"row"` or `"column"`.
-- `selection_binding` if `True` runs extra bindings selection function if one has been specified using `extra_bindings()`.
-
-___
-
-```python
-select_row(row, redraw = True)
+set_currently_selected(row: int | None = None, column: int | None = None) -> Sheet
 ```
 
 ___
 
 ```python
-select_column(column, redraw = True)
+select_row(row: int, redraw: bool = True, run_binding_func: bool = True) -> Sheet
+```
+- `run_binding_func` is only relevant if you have `extra_bindings()` with `"row_select"` bound.
+
+___
+
+```python
+select_column(column: int, redraw: bool = True, run_binding_func: bool = True) -> Sheet
+```
+- `run_binding_func` is only relevant if you have `extra_bindings()` with `"column_select"` bound.
+
+___
+
+```python
+select_cell(row: int, column: int, redraw: bool = True, run_binding_func: bool = True) -> Sheet
+```
+- `run_binding_func` is only relevant if you have `extra_bindings()` with `"cell_select"` bound.
+
+___
+
+```python
+select_all(redraw: bool = True, run_binding_func: bool = True) -> Sheet
+```
+- `run_binding_func` is only relevant if you have `extra_bindings()` with `"select_all"` bound.
+
+___
+
+```python
+add_cell_selection(
+    row: int,
+    column: int,
+    redraw: bool = True,
+    run_binding_func: bool = True,
+    set_as_current: bool = True,
+) -> Sheet
+```
+- `run_binding_func` is only relevant if you have `extra_bindings()` with `"cell_select"` bound.
+
+___
+
+```python
+add_row_selection(
+    row: int,
+    redraw: bool = True,
+    run_binding_func: bool = True,
+    set_as_current: bool = True,
+) -> Sheet
+```
+- `run_binding_func` is only relevant if you have `extra_bindings()` with `"row_select"` bound.
+
+___
+
+```python
+add_column_selection(
+    column: int,
+    redraw: bool = True,
+    run_binding_func: bool = True,
+    set_as_current: bool = True,
+) -> Sheet
+```
+- `run_binding_func` is only relevant if you have `extra_bindings()` with `"column_select"` bound.
+
+___
+
+```python
+toggle_select_cell(
+    row: int,
+    column: int,
+    add_selection: bool = True,
+    redraw: bool = True,
+    run_binding_func: bool = True,
+    set_as_current: bool = True,
+) -> Sheet
+```
+- `run_binding_func` is only relevant if you have `extra_bindings()` with `"cell_select"` bound.
+
+___
+
+```python
+toggle_select_row(
+    row: int,
+    add_selection: bool = True,
+    redraw: bool = True,
+    run_binding_func: bool = True,
+    set_as_current: bool = True,
+) -> Sheet
+```
+- `run_binding_func` is only relevant if you have `extra_bindings()` with `"row_select"` bound.
+
+___
+
+```python
+toggle_select_column(
+    column: int,
+    add_selection: bool = True,
+    redraw: bool = True,
+    run_binding_func: bool = True,
+    set_as_current: bool = True,
+) -> Sheet
+```
+- `run_binding_func` is only relevant if you have `extra_bindings()` with `"column_select"` bound.
+
+___
+
+```python
+create_selection_box(
+    r1: int,
+    c1: int,
+    r2: int,
+    c2: int,
+    type_: str = "cells",
+) -> int
+```
+- `type_` either `"cells"` or `"rows"` or `"columns"`.
+- Returns the canvas item id for the box.
+
+___
+
+```python
+recreate_all_selection_boxes() -> Sheet
 ```
 
 ___
 
 ```python
-select_cell(row, column, redraw = True)
-```
-
-___
-
-```python
-select_all(redraw = True, run_binding_func = True)
-```
-
-___
-
-```python
-move_down()
-```
-
-___
-
-```python
-add_cell_selection(row, column, redraw = True, run_binding_func = True, set_as_current = True)
-```
-
-___
-
-```python
-add_row_selection(row, redraw = True, run_binding_func = True, set_as_current = True)
-```
-
-___
-
-```python
-add_column_selection(column, redraw = True, run_binding_func = True, set_as_current = True)
-```
-
-___
-
-```python
-toggle_select_cell(row, column, add_selection = True, redraw = True, run_binding_func = True, set_as_current = True)
-```
-
-___
-
-```python
-toggle_select_row(row, add_selection = True, redraw = True, run_binding_func = True, set_as_current = True)
-```
-
-___
-
-```python
-toggle_select_column(column, add_selection = True, redraw = True, run_binding_func = True, set_as_current = True)
-```
-
-___
-
-```python
-create_selection_box(r1, c1, r2, c2, type_ = "cells")
-```
-
-___
-
-```python
-recreate_all_selection_boxes()
-```
-
-___
-
-```python
-deselect(row = None, column = None, cell = None, redraw = True)
+deselect(
+    row: int | None | str = None,
+    column: int | None = None,
+    cell: tuple | None = None,
+    redraw: bool = True,
+) -> Sheet
 ```
 
 ---
@@ -3178,203 +3582,297 @@ deselect(row = None, column = None, cell = None, redraw = True)
 
 #### **Auto resize column widths to fit the window**
 
+To enable auto resizing of columns to the Sheet window use `set_options()` with the keyword argument `auto_resize_columns`. This argument can either be an `int` or `None`. If set as an `int` the columns will automatically resize to fit the width of the window, the `int` value being the minimum of each column in pixels. If `None` it will disable the auto resizing. Example:
+
 ```python
-set_options(auto_resize_columns)
+# auto resize columns, column minimum width set to 150 pixels
+set_options(auto_resize_columns=150)
 ```
-- `auto_resize_columns` (`int`, `None`) if set as an `int` the columns will automatically resize to fit the width of the window, the `int` value being the minimum of each column in pixels.
 
 ___
 
 #### **Auto resize row heights to fit the window**
+
+To enable auto resizing of rows to the Sheet window use `set_options()` with the keyword argument `auto_resize_rows`. This argument can either be an `int` or `None`. If set as an `int` the rows will automatically resize to fit the width of the window, the `int` value being the minimum of each row in pixels. If `None` it will disable the auto resizing. Example:
+
 ```python
-set_options(auto_resize_rows)
+# auto resize rows, row minimum width set to 30 pixels
+set_options(auto_resize_rows=30)
 ```
-- `auto_resize_rows` (`int`, `None`) if set as an `int` the rows will automatically resize to fit the height of the window, the `int` value being the minimum height of each row in pixels.
 
 ___
 
 #### **Set default column width in pixels**
+
 ```python
-default_column_width(width = None)
+default_column_width(width: int | None = None) -> int
 ```
-- `width` (`int`).
+- `width` (`int`, `None`) use an `int` to set the width in pixels, `None` does not set the width.
 
 ___
 
 #### **Set default row height in pixels or lines**
+
 ```python
-default_row_height(height = None)
+default_row_height(height: int | str | None = None) -> int
 ```
-- `height` (`int`, `str`) use a numerical `str` for number of lines e.g. `"3"` for a height that fits 3 lines or `int` for pixels.
+- `height` (`int`, `str`, `None`) use a numerical `str` for number of lines e.g. `"3"` for a height that fits 3 lines OR `int` for pixels.
 
 ___
 
 #### **Set default header bar height in pixels or lines**
+
 ```python
-default_header_height(height = None)
+default_header_height(height: int | str | None = None) -> int
 ```
-- `height` (`int`, `str`) use a numerical `str` for number of lines e.g. `"3"` for a height that fits 3 lines or `int` for pixels.
+- `height` (`int`, `str`, `None`) use a numerical `str` for number of lines e.g. `"3"` for a height that fits 3 lines or `int` for pixels.
 
 ___
 
 #### **Set a specific cell size to its text**
+
 ```python
-set_cell_size_to_text(row, column, only_set_if_too_small = False, redraw = True)
+set_cell_size_to_text(
+    row: int,
+    column: int,
+    only_set_if_too_small: bool = False,
+    redraw: bool = True,
+) -> Sheet
 ```
 
 ___
 
 #### **Set all row heights and column widths to cell text sizes**
+
 ```python
-set_all_cell_sizes_to_text(redraw = True)
+set_all_cell_sizes_to_text(redraw: bool = True) -> tuple[list[float], list[float]]
+```
+- Returns the Sheets row positions and column positions in that order.
+
+___
+
+#### **Set all column widths to a specific width in pixels**
+
+```python
+set_all_column_widths(
+    width: int | None = None,
+    only_set_if_too_small: bool = False,
+    redraw: bool = True,
+    recreate_selection_boxes: bool = True,
+) -> Sheet
+```
+- `width` (`int`, `None`) leave `None` to set to cell text sizes for each column.
+
+___
+
+#### **Set all row heights to a specific height in pixels**
+
+```python
+set_all_row_heights(
+    height: int | None = None,
+    only_set_if_too_small: bool = False,
+    redraw: bool = True,
+    recreate_selection_boxes: bool = True,
+) -> Sheet
+```
+- `height` (`int`, `None`) leave `None` to set to cell text sizes for each row.
+
+___
+
+#### **Set or get a specific column width**
+
+```python
+column_width(
+    column: int | Literal["all", "displayed"] | None = None,
+    width: int | Literal["default", "text"] | None = None,
+    only_set_if_too_small: bool = False,
+    redraw: bool = True,
+) -> Sheet | int
+```
+
+___
+
+#### **Set or get a specific row height**
+
+```python
+row_height(
+    row: int | Literal["all", "displayed"] | None = None,
+    height: int | Literal["default", "text"] | None = None,
+    only_set_if_too_small: bool = False,
+    redraw: bool = True,
+) -> Sheet | int
 ```
 
 ___
 
 #### **Get the sheets column widths**
+
 ```python
-get_column_widths(canvas_positions = False)
+get_column_widths(canvas_positions: bool = False) -> list[float]
 ```
 - `canvas_positions` (`bool`) gets the actual canvas x coordinates of column lines.
 
 ___
 
 #### **Get the sheets row heights**
+
 ```python
-get_row_heights(canvas_positions = False)
+get_row_heights(canvas_positions: bool = False) -> list[float]
 ```
 - `canvas_positions` (`bool`) gets the actual canvas y coordinates of row lines.
 
 ___
 
-#### **Set all column widths to specific `width` in pixels (`int`) or leave `None` to set to cell text sizes for each column**
 ```python
-set_all_column_widths(width = None, only_set_if_too_small = False, redraw = True, recreate_selection_boxes = True)
-```
-
-___
-
-#### **Set all row heights to specific `height` in pixels (`int`) or leave `None` to set to cell text sizes for each row**
-```python
-set_all_row_heights(height = None, only_set_if_too_small = False, redraw = True, recreate_selection_boxes = True)
-```
-
-___
-
-#### **Set/get a specific column width**
-```python
-column_width(column = None, width = None, only_set_if_too_small = False, redraw = True)
+set_column_widths(
+    column_widths: Iterator[int, float] | None = None,
+    canvas_positions: bool = False,
+    reset: bool = False,
+) -> Sheet
 ```
 
 ___
 
 ```python
-set_column_widths(column_widths = None, canvas_positions = False, reset = False, verify = False)
+set_row_heights(
+    row_heights: Iterator[int, float] | None = None,
+    canvas_positions: bool = False,
+    reset: bool = False,
+) -> Sheet
 ```
 
 ___
 
 ```python
-set_width_of_index_to_text(text = None)
+set_width_of_index_to_text(text: None | str = None, *args, **kwargs) -> Sheet
 ```
 - `text` (`str`, `None`) provide a `str` to set the width to or use `None` to set it to existing values in the index.
 
 ___
 
 ```python
-set_height_of_header_to_text(text = None)
+set_index_width(pixels: int, redraw: bool = True) -> Sheet
+```
+- Note that it disables auto resizing of index. Use `set_options()` to restore auto resizing.
+
+___
+
+```python
+set_height_of_header_to_text(text: None | str = None) -> Sheet
 ```
 - `text` (`str`, `None`) provide a `str` to set the height to or use `None` to set it to existing values in the header.
 
 ___
 
-#### **Set/get a specific row height**
 ```python
-row_height(row = None, height = None, only_set_if_too_small = False, redraw = True)
+set_header_height_pixels(pixels: int, redraw: bool = True) -> Sheet
 ```
 
 ___
 
 ```python
-set_row_heights(row_heights = None, canvas_positions = False, reset = False, verify = False)
+set_header_height_lines(nlines: int, redraw: bool = True) -> Sheet
 ```
 
 ___
 
 ```python
-delete_row_position(idx, deselect_all = False)
+del_column_position(idx: int, deselect_all: bool = False) -> Sheet
 ```
 
 ___
 
 ```python
-insert_row_position(idx = "end", height = None, deselect_all = False, redraw = False)
+del_row_position(idx: int, deselect_all: bool = False) -> Sheet
 ```
 
 ___
 
 ```python
-insert_row_positions(idx = "end", heights = None, deselect_all = False, redraw = False)
+insert_row_position(
+    idx: Literal["end"] | int = "end",
+    height: int | None = None,
+    deselect_all: bool = False,
+    redraw: bool = False,
+) -> Sheet
 ```
 
 ___
 
 ```python
-sheet_display_dimensions(total_rows = None, total_columns = None)
+insert_column_position(
+    idx: Literal["end"] | int = "end",
+    width: int | None = None,
+    deselect_all: bool = False,
+    redraw: bool = False,
+) -> Sheet
 ```
 
 ___
 
 ```python
-move_row_position(row, moveto)
+insert_row_positions(
+    idx: Literal["end"] | int = "end",
+    heights: Sequence[float] | int | None = None,
+    deselect_all: bool = False,
+    redraw: bool = False,
+) -> Sheet
 ```
 
 ___
 
 ```python
-delete_column_position(idx, deselect_all = False)
+insert_column_positions(
+    idx: Literal["end"] | int = "end",
+    widths: Sequence[float] | int | None = None,
+    deselect_all: bool = False,
+    redraw: bool = False,
+) -> Sheet
 ```
 
 ___
 
 ```python
-insert_column_position(idx = "end", width = None, deselect_all = False, redraw = False)
+sheet_display_dimensions(
+    total_rows: int | None =None,
+    total_columns: int | None =None,
+) -> tuple[int, int] | Sheet
 ```
 
 ___
 
 ```python
-insert_column_positions(idx = "end", widths = None, deselect_all = False, redraw = False)
+move_row_position(row: int, moveto: int) -> Sheet
 ```
 
 ___
 
 ```python
-move_column_position(column, moveto)
+move_column_position(column: int, moveto: int) -> Sheet
 ```
 
 ___
 
 ```python
-get_example_canvas_column_widths(total_cols = None)
+get_example_canvas_column_widths(total_cols: int | None = None) -> list[float]
 ```
 
 ___
 
 ```python
-get_example_canvas_row_heights(total_rows = None)
+get_example_canvas_row_heights(total_rows: int | None = None) -> list[float]
 ```
 
 ___
 
 ```python
-verify_row_heights(row_heights, canvas_positions = False)
+verify_row_heights(row_heights: list[float], canvas_positions: bool = False) -> bool
 ```
 
 ___
 
 ```python
-verify_column_widths(column_widths, canvas_positions = False)
+verify_column_widths(column_widths: list[float], canvas_positions: bool = False) -> bool
 ```
 
 ---
@@ -3385,40 +3883,51 @@ The below functions require a mouse click event, for example you could bind righ
 ___
 
 ```python
-identify_region(event)
+identify_region(event: object) -> Literal["table", "index", "header", "top left"]
 ```
 
 ___
 
 ```python
-identify_row(event, exclude_index = False, allow_end = True)
+identify_row(
+    event: object,
+    exclude_index: bool = False,
+    allow_end: bool = True,
+) -> int | None
 ```
 
 ___
 
 ```python
-identify_column(event, exclude_header = False, allow_end = True)
+identify_column(
+    event: object,
+    exclude_header: bool = False,
+    allow_end: bool = True,
+) -> int | None
 ```
 
 ___
 
-#### **Sheet control actions for binding your own keys to e.g. `sheet.bind("<Control-B>", sheet.paste)`**
+#### **Sheet control actions for binding your own keys to**
+
+For example: `sheet.bind("<Control-B>", sheet.paste)`
+
 ```python
-cut(self, event = None)
-copy(self, event = None)
-paste(self, event = None)
-delete(self, event = None)
-undo(self, event = None)
-edit_cell(self, event = None, dropdown = False)
+cut(event: object = None) -> Sheet
+copy(event: object = None) -> Sheet
+paste(event: object = None) -> Sheet
+delete(event: object = None) -> Sheet
+undo(event: object = None) -> Sheet
+redo(event: object = None) -> Sheet
 ```
 
 ---
-# **Modifying and Getting Scroll Positions**
+# **Scroll Positions and Cell Visibility**
 
 #### **Sync scroll positions between widgets**
 
 ```python
-sync_scroll(widget: object)
+sync_scroll(widget: object) -> Sheet
 ```
 - Sync scroll positions between `Sheet`s, may or may not work with other widgets. Uses scrollbar positions.
 
@@ -3442,11 +3951,12 @@ self.sheet2.sync_scroll(self.sheet3)
 #### **Unsync scroll positions between widgets**
 
 ```python
-unsync_scroll(widget: None | Sheet = None)
+unsync_scroll(widget: object = None) -> Sheet
 ```
 - Leaving `widget` as `None` unsyncs all previously synced widgets.
 
-#### **See / scroll to a specific cell on the sheet**
+#### **See or scroll to a specific cell on the sheet**
+
 ```python
 see(
     row: int = 0,
@@ -3462,68 +3972,67 @@ see(
 ___
 
 #### **Check if a cell has any part of it visible**
+
 ```python
-cell_visible(r, c)
+cell_visible(r: int, c: int) -> bool
 ```
-- Returns `bool`.
 
 ___
 
 #### **Check if a cell is totally visible**
+
 ```python
-cell_completely_visible(r, c, seperate_axes = False)
+cell_completely_visible(r: int, c: int, seperate_axes: bool = False) -> bool
 ```
-- Returns `bool`.
 - `separate_axes` returns tuple of bools e.g. `(cell y axis is visible, cell x axis is visible)`
 
 ___
 
 ```python
-set_xview(position, option = "moveto")
+set_xview(position: float, option: str = "moveto") -> Sheet
 ```
 
 ___
 
 ```python
-set_yview(position, option = "moveto")
+set_yview(position: float, option: str = "moveto") -> Sheet
 ```
 
 ___
 
 ```python
-get_xview()
+get_xview() -> tuple[float, float]
 ```
 
 ___
 
 ```python
-get_yview()
+get_yview() -> tuple[float, float]
 ```
 
 ___
 
 ```python
-set_view(x_args, y_args)
-```
-
-___
-
-```python
-move_down()
+set_view(x_args: [str, float], y_args: [str, float]) -> Sheet
 ```
 
 ---
 # **Hiding Columns**
 
+Note that once you have hidden columns you can use the function `displayed_column_to_data(column)` to retrieve a column data index from a displayed index.
+
 #### **Display only certain columns**
+
 ```python
-display_columns(columns = None,
-                all_columns_displayed = None,
-                reset_col_positions = True,
-                refresh = False,
-                redraw = False,
-                deselect_all = True,
-                **kwargs)
+display_columns(
+    columns: None | Literal["all"] | Iterator = None,
+    all_columns_displayed: None | bool = None,
+    reset_col_positions: bool = True,
+    refresh: bool = False,
+    redraw: bool = False,
+    deselect_all: bool = True,
+    **kwargs,
+) -> list[int] | None
 ```
 Parameters:
 - `columns` (`int`, `iterable`, `"all"`) are the columns to be displayed, omit the columns to be hidden.
@@ -3542,33 +4051,60 @@ self.sheet.display_columns([2, 4, 7], all_displayed = False)
 ___
 
 #### **Get all columns displayed boolean**
+
 ```python
-all_columns_displayed(a = None)
+all_columns_displayed(a: bool | None = None) -> bool
 ```
 - `a` (`bool`, `None`) Either set by using `bool` or get by leaving `None` e.g. `all_columns_displayed()`.
 
 ___
 
 #### **Hide specific columns**
+
 ```python
-hide_columns(columns = set(),
-             redraw = True,
-             deselect_all = True)
+hide_columns(
+    columns: int | set | Iterator = set(),
+    redraw: bool = True,
+    deselect_all: bool = True,
+) -> Sheet
 ```
 - **NOTE**: `columns` (`int`) uses displayed column indexes, not data indexes. In other words the indexes of the columns displayed on the screen are the ones that are hidden, this is useful when used in conjunction with `get_selected_columns()`.
+
+___
+
+#### **Displayed column index to data**
+
+Convert a displayed column index to a data index. If the internal `all_columns_displayed` attribute is `True` then it will simply return the provided argument.
+```python
+displayed_column_to_data(c)
+```
+
+___
+
+#### **Get currently displayed columns**
+
+```python
+@property
+displayed_columns() -> list[int]
+```
 
 ---
 # **Hiding Rows**
 
+Note that once you have hidden rows you can use the function `displayed_row_to_data(row)` to retrieve a row data index from a displayed index.
+
 #### **Display only certain rows**
+
 ```python
-display_rows(rows = None,
-             all_rows_displayed = None,
-             reset_col_positions = True,
-             refresh = False,
-             redraw = False,
-             deselect_all = True,
-             **kwargs)
+display_rows(
+    rows: None | Literal["all"] | Iterator = None,
+    all_rows_displayed: None | bool = None,
+    reset_row_positions: bool = True,
+    refresh: bool = False,
+    redraw: bool = False,
+    deselect_all: bool = True,
+    **kwargs,
+) -> list[int] | None
 ```
 Parameters:
 - `rows` (`int`, `iterable`, `"all"`) are the rows to be displayed, omit the rows to be hidden.
@@ -3588,101 +4124,179 @@ self.sheet.display_rows([2, 4, 7], all_displayed = False)
 
 ___
 
-#### **Get all rows displayed boolean**
+#### **Hide specific rows**
+
 ```python
-all_rows_displayed(a = None)
+hide_rows(
+    rows: int | set | Iterator = set(),
+    redraw: bool = True,
+    deselect_all: bool = True,
+) -> Sheet
+```
+- **NOTE**: `rows` (`int`) uses displayed row indexes, not data indexes. In other words the indexes of the rows displayed on the screen are the ones that are hidden, this is useful when used in conjunction with `get_selected_rows()`.
+
+___
+
+#### **Get all rows displayed boolean**
+
+```python
+all_rows_displayed(a: bool | None = None) -> bool
 ```
 - `a` (`bool`, `None`) Either set by using `bool` or get by leaving `None` e.g. `all_rows_displayed()`.
 
 ___
 
-#### **Hide specific rows**
+#### **Displayed row index to data**
+
+Convert a displayed row index to a data index. If the internal `all_rows_displayed` attribute is `True` then it will simply return the provided argument.
 ```python
-hide_rows(rows = set(),
-          redraw = True,
-          deselect_all = True)
+displayed_row_to_data(r)
 ```
-- **NOTE**: `rows` (`int`) uses displayed row indexes, not data indexes. In other words the indexes of the rows displayed on the screen are the ones that are hidden, this is useful when used in conjunction with `get_selected_rows()`.
+
+___
+
+#### **Get currently displayed rows**
+
+```python
+@property
+displayed_rows() -> list[int]
+```
 
 ---
-# **Hiding Table Elements**
+# **Hiding Sheet Elements**
 
-#### **Hide parts of the table or all of it**
+#### **Hide parts of the Sheet or all of it**
+
 ```python
-hide(canvas = "all")
+hide(
+    canvas: Literal[
+        "all",
+        "row_index",
+        "header",
+        "top_left",
+        "x_scrollbar",
+        "y_scrollbar",
+    ] = "all",
+) -> Sheet
 ```
 - `canvas` (`str`) options are `all`, `row_index`, `header`, `top_left`, `x_scrollbar`, `y_scrollbar`
 	- `all` hides the entire table and is the default.
 
 ___
 
-#### **Show parts of the table or all of it**
+#### **Show parts of the Sheet or all of it**
+
 ```python
-show(canvas = "all")
+show(
+    canvas: Literal[
+        "all",
+        "row_index",
+        "header",
+        "top_left",
+        "x_scrollbar",
+        "y_scrollbar",
+    ] = "all",
+) -> Sheet
 ```
 - `canvas` (`str`) options are `all`, `row_index`, `header`, `top_left`, `x_scrollbar`, `y_scrollbar`
 	- `all` shows the entire table and is the default.
 
 ---
+# **Sheet Height and Width**
+
+#### **Modify widget height and width in pixels**
+
+```python
+height_and_width(
+    height: int | None = None,
+    width: int | None = None,
+) -> Sheet
+```
+- `height` (`int`, `None`) set a height in pixels.
+- `width` (`int`, `None`) set a width in pixels.
+If both arguments are `None` then table will reset to default tkinter canvas dimensions.
+
+___
+
+```python
+get_frame_y(y: int) -> int
+```
+- Adds the height of the Sheets header to a y position.
+
+___
+
+```python
+get_frame_x(x: int) -> int
+```
+- Adds the width of the Sheets index to an x position.
+
+---
 # **Cell Text Editor**
 
 #### **Open the currently selected cell in the main table**
+
 ```python
-open_cell(ignore_existing_editor = True)
+open_cell(ignore_existing_editor: bool = True) -> Sheet
 ```
 - Function utilises the currently selected cell in the main table, even if a column/row is selected, to open a non selected cell first use `set_currently_selected()` to set the cell to open.
 
 ___
 
 #### **Open the currently selected cell but in the header**
+
 ```python
-open_header_cell(ignore_existing_editor = True)
+open_header_cell(ignore_existing_editor: bool = True) -> Sheet
 ```
 - Also uses currently selected cell, which you can set with `set_currently_selected()`.
 
 ___
 
 #### **Open the currently selected cell but in the index**
+
 ```python
-open_index_cell(ignore_existing_editor = True)
+open_index_cell(ignore_existing_editor: bool = True) -> Sheet
 ```
 - Also uses currently selected cell, which you can set with `set_currently_selected()`.
 
 ___
 
 ```python
-set_text_editor_value(text = "", r = None, c = None)
+set_text_editor_value(
+    text: str = "",
+    r: int | None = None,
+    c: int | None = None,
+) -> Sheet
 ```
 
 ___
 
 ```python
-destroy_text_editor(event = None)
+destroy_text_editor(event: object = None) -> Sheet
 ```
 
 ___
 
 ```python
-get_text_editor_widget(event = None)
+get_text_editor_widget(event: object = None) -> tk.Text | None
 ```
 
 ___
 
 ```python
-bind_key_text_editor(key, function)
+bind_key_text_editor(key: str, function: Callable) -> Sheet
 ```
 
 ___
 
 ```python
-unbind_key_text_editor(key)
+unbind_key_text_editor(key: str) -> Sheet
 ```
 
 ---
-# **Table Options and Other Functions**
+# **Sheet Options and Other Functions**
 
 ```python
-set_options(redraw: bool = True, **kwargs)
+set_options(redraw: bool = True, **kwargs) -> Sheet
 ```
 
 The list of key word arguments available for `set_options()` are as follows, [see here](https://github.com/ragardner/tksheet/wiki/Version-7#initialization-options) as a guide for what arguments to use.
@@ -3694,7 +4308,6 @@ to_clipboard_quotechar
 to_clipboard_lineterminator
 from_clipboard_delimiters
 show_dropdown_borders
-edit_cell_validation
 show_default_header_for_empty
 show_default_index_for_empty
 selected_rows_to_end_of_window
@@ -3781,42 +4394,62 @@ popup_menu_highlight_fg
 
 ___
 
-Get internal storage dictionary of highlights, readonly cells, dropdowns etc.
+Get internal storage dictionary of highlights, readonly cells, dropdowns etc. Specifically for cell options.
 ```python
-get_cell_options(canvas = "table")
+get_cell_options(key: None | str = None, canvas: Literal["table", "row_index", "header"] = "table",) -> dict
+```
+
+___
+
+Get internal storage dictionary of highlights, readonly rows, dropdowns etc. Specifically for row options.
+```python
+get_row_options(key: None | str = None) -> dict
+```
+
+___
+
+Get internal storage dictionary of highlights, readonly columns, dropdowns etc. Specifically for column options.
+```python
+get_column_options(key: None | str = None) -> dict
+```
+
+___
+
+Get internal storage dictionary of highlights, readonly header cells, dropdowns etc. Specifically for header options.
+```python
+get_header_options(key: None | str = None) -> dict
+```
+
+___
+
+Get internal storage dictionary of highlights, readonly row index cells, dropdowns etc. Specifically for row index options.
+```python
+get_index_options(key: None | str = None) -> dict
 ```
 
 ___
 
 Delete any formats, alignments, dropdown boxes, check boxes, highlights etc. that are larger than the sheets currently held data, includes row index and header in measurement of dimensions.
 ```python
-delete_out_of_bounds_options()
+del_out_of_bounds_options() -> Sheet
 ```
 
 ___
 
 Delete all alignments, dropdown boxes, check boxes, highlights etc.
 ```python
-reset_all_options()
-```
-
-___
-
-```python
-get_frame_y(y)
-```
-
-___
-
-```python
-get_frame_x(x)
+reset_all_options() -> Sheet
 ```
 
 ___
 
 Flash a dashed box of chosen dimensions.
 ```python
-show_ctrl_outline(canvas = "table", start_cell = (0, 0), end_cell = (1, 1))
+show_ctrl_outline(
+    canvas: Literal["table"] = "table",
+    start_cell: tuple[int, int] = (0, 0),
+    end_cell: tuple[int, int] = (1, 1),
+) -> Sheet
 ```
 
 ___
@@ -3824,29 +4457,29 @@ ___
 Various functions related to the Sheets internal undo and redo stacks.
 ```python
 # clears both undos and redos
-reset_undos()
+reset_undos() -> Sheet
 
 # get the Sheets modifiable deque variables which store changes for undo and redo
-get_undo_stack()
-get_redo_stack()
+get_undo_stack() -> deque
+get_redo_stack() -> deque
 
 # set the Sheets undo and redo stacks, returns Sheet widget
-set_undo_stack(stack: deque)
-set_redo_stack(stack: deque)
+set_undo_stack(stack: deque) -> Sheet
+set_redo_stack(stack: deque) -> Sheet
 ```
 
 ___
 
 Refresh the table.
 ```python
-redraw(redraw_header = True, redraw_row_index = True)
+refresh(redraw_header: bool = True, redraw_row_index: bool = True) -> Sheet
 ```
 
 ___
 
 Refresh the table.
 ```python
-refresh(redraw_header = True, redraw_row_index = True)
+redraw(redraw_header: bool = True, redraw_row_index: bool = True) -> Sheet
 ```
 
 ---
@@ -3898,41 +4531,47 @@ import tkinter as tk
 class demo(tk.Tk):
     def __init__(self):
         tk.Tk.__init__(self)
-        self.grid_columnconfigure(0, weight = 1)
-        self.grid_rowconfigure(0, weight = 1)
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(0, weight=1)
         self.frame = tk.Frame(self)
-        self.frame.grid_columnconfigure(0, weight = 1)
-        self.frame.grid_rowconfigure(0, weight = 1)
+        self.frame.grid_columnconfigure(0, weight=1)
+        self.frame.grid_rowconfigure(0, weight=1)
         self.sheet = Sheet(self.frame,
-                           data = [[f"Row {r}, Column {c}\nnewline1\nnewline2" for c in range(50)] for r in range(500)])
-        self.sheet.enable_bindings("single_select",
-                                   "drag_select",
-                                   "edit_cell",
-                                   "select_all",
-                                   "column_select",
-                                   "row_select",
-                                   "column_width_resize",
-                                   "double_click_column_resize",
-                                   "arrowkeys",
-                                   "row_height_resize",
-                                   "double_click_row_resize",
-                                   "right_click_popup_menu",
-                                   "rc_select")
-        self.sheet.extra_bindings([("begin_edit_cell", self.begin_edit_cell),
-                                   ("end_edit_cell", self.end_edit_cell)])
+                           data=[[f"Row {r}, Column {c}\nnewline1\nnewline2" for c in range(50)] for r in range(500)])
+        self.sheet.enable_bindings(
+            "single_select",
+            "drag_select",
+            "edit_cell",
+            "paste",
+            "cut",
+            "copy",
+            "delete",
+            "select_all",
+            "column_select",
+            "row_select",
+            "column_width_resize",
+            "double_click_column_resize",
+            "arrowkeys",
+            "row_height_resize",
+            "double_click_row_resize",
+            "right_click_popup_menu",
+            "rc_select",
+        )
+        self.sheet.extra_bindings("begin_edit_cell", self.begin_edit_cell)
+        self.sheet.edit_validation(self.validate_edits)
         self.sheet.popup_menu_add_command("Say Hello", self.new_right_click_button)
-        self.frame.grid(row = 0, column = 0, sticky = "nswe")
-        self.sheet.grid(row = 0, column = 0, sticky = "nswe")
+        self.frame.grid(row=0, column=0, sticky="nswe")
+        self.sheet.grid(row=0, column=0, sticky="nswe")
 
-    def new_right_click_button(self, event = None):
+    def new_right_click_button(self, event=None):
         print ("Hello World!")
 
-    def begin_edit_cell(self, event = None):
+    def begin_edit_cell(self, event=None):
         return event.value
 
-    def end_edit_cell(self, event = None):
-        # remove spaces from user input
-        if event.value is not None:
+    def validate_edits(self, event):
+        # remove spaces from any cell edits, including paste
+        if isinstance(event.value, str) and event.value:
             return event.value.replace(" ", "")
 
 
