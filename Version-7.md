@@ -49,11 +49,10 @@
 ---
 # **About tksheet**
 
-`tksheet` is a Python tkinter table widget written in pure python. It is licensed under the [MIT license](https://github.com/ragardner/tksheet/blob/master/LICENSE.txt).
-
-It works by using tkinter canvases and moving lines, text and rectangles around for only the visible portion of the table.
-
-At the present time the type hinting in tksheet is only meant to serve as a guide and not to be used with type checkers.
+- `tksheet` is a Python tkinter table widget written in pure python.
+- It is licensed under the [MIT license](https://github.com/ragardner/tksheet/blob/master/LICENSE.txt).
+- It works by using tkinter canvases and moving lines, text and rectangles around for only the visible portion of the table.
+- If you are using a version of tksheet that is older than `7.0.0` then you will need the documentation [here](https://github.com/ragardner/tksheet/wiki/Version-6) instead.
 
 ### **Limitations**
 
@@ -64,6 +63,7 @@ Some examples of things that are not possible with tksheet:
 - Different fonts for index and table
 - Mouse drag copy cells
 - Cell highlight borders
+- At the present time the type hinting in tksheet is only meant to serve as a guide and not to be used with type checkers.
 
 ---
 # **Installation and Requirements**
@@ -683,13 +683,8 @@ Parameters:
 	- `"unbind_all"`
 - `func` argument is the function you want to send the binding event to.
 - Using one of the following `"all_modified_events"`, `"sheetmodified"`, `"sheet_modified"`, `"modified_events"`, `"modified"` will make any insert, delete or cell edit including pastes and undos send an event to your function.
-- For events `"begin_move_columns"`/`"begin_move_rows"` the point where columns/rows will be moved to will be under the `event_data` key `"value"`.
+- For events `"begin_move_columns"`/`"begin_move_rows"` the point where columns/rows will be moved to will be accessible by the key named `"value"`.
 - For `"begin_edit..."` events the bound function must return a value to open the cell editor with, example [here](https://github.com/ragardner/tksheet/wiki/Version-7#example-custom-right-click-and-text-editor-validation).
-
-**For tksheet versions earlier than `7.0.0`:**
-- Upon an event being triggered the bound function will be sent a [namedtuple](https://docs.python.org/3/library/collections.html#collections.namedtuple) containing variables relevant to that event, use `print()` or similar to see all the variable names in the event. Each event contains different variable names with the exception of `eventname` e.g. `event.eventname`.
-
-**For tksheet versions >= `7.0.0`:**
 
 #### **Event Data**
 
@@ -1142,6 +1137,8 @@ span = sheet["A"] # first column
 span = sheet["A:C"] # first three columns
 
 """ SOME CELL AREA EXAMPLES """
+span = sheet[0, 0] # cell A1
+span = sheet[(0, 0)] # cell A1
 span = sheet["A1:C1"] # cells A1, B1, C1
 span = sheet[0, 0, 1, 3] # cells A1, B1, C1
 span = sheet[(0, 0, 1, 3)] # cells A1, B1, C1
@@ -1266,6 +1263,10 @@ print (span.kind)
 
 span = sheet.span("A:C")
 print (span.kind)
+# prints "column"
+
+# after importing num2alpha from tksheet
+print (sheet[num2alpha(0)].kind)
 # prints "column"
 ```
 
@@ -2151,9 +2152,10 @@ clear(
 ```python
 insert_row(
     row: list[object] | tuple[object] | None = None,
-    idx: str | int = "end",
+    idx: str | int | None = None,
     height: int | None = None,
     row_index: bool = False,
+    fill: bool = True,
     undo: bool = False,
     redraw: bool = True,
 ) -> EventDataDict
@@ -2161,7 +2163,8 @@ insert_row(
 Parameters:
 - Leaving `row` as `None` inserts an empty row, e.g. `insert_row()` will append an empty row to the sheet.
 - `height` is the new rows displayed height in pixels, leave as `None` for default.
-- `row_index` when `True` indicates there is a row index value at the start of the row.
+- `row_index` when `True` assumes there is a row index value at the start of the row.
+- `fill` when `True` any provided rows that are shorter than the Sheets longest row will be filled with empty values up to the length of the longest row.
 - `undo` when `True` adds the change to the Sheets undo stack.
 
 ___
@@ -2171,9 +2174,10 @@ ___
 ```python
 insert_column(
     column: list[object] | tuple[object] | None = None,
-    idx: str | int = "end",
+    idx: str | int | None = None,
     width: int | None = None,
     header: bool = False,
+    fill: bool = True,
     undo: bool = False,
     redraw: bool = True,
 ) -> EventDataDict
@@ -2181,7 +2185,8 @@ insert_column(
 Parameters:
 - Leaving `column` as `None` inserts an empty column, e.g. `insert_column()` will append an empty column to the sheet.
 - `width` is the new columns displayed width in pixels, leave as `None` for default.
-- `header` when `True` indicates there is a header value at the start of the column.
+- `header` when `True` assumes there is a header value at the start of the column.
+- `fill` when `True` any provided columns that are shorter than the Sheets longest column will be filled with empty values up to the length of the longest column.
 - `undo` when `True` adds the change to the Sheets undo stack.
 
 ___
@@ -2191,7 +2196,7 @@ ___
 ```python
 insert_columns(
     columns: list[tuple[object] | list[object]] | tuple[tuple[object] | list[object]] | int = 1,
-    idx: str | int = "end",
+    idx: str | int | None = None,
     widths: list[int] | tuple[int] | None = None,
     headers: bool = False,
     create_selections: bool = True,
@@ -2200,9 +2205,11 @@ insert_columns(
 ) -> EventDataDict
 ```
 Parameters:
-- `columns` if `int` will insert blank columns.
+- `columns` if `int` will insert that number of blank columns.
+- `idx` (`str`, `int`, `None`) either `str` e.g. `"A"` for `0`, `int` or `None` for end.
 - `widths` are the new columns displayed widths in pixels, leave as `None` for default.
-- `headers` when `True` indicates there are headers values at the start of each column.
+- `headers` when `True` assumes there are headers values at the start of each column.
+- `fill` when `True` any provided columns that are shorter than the Sheets longest column will be filled with empty values up to the length of the longest column.
 - `undo` when `True` adds the change to the Sheets undo stack.
 
 ___
@@ -2212,17 +2219,20 @@ ___
 ```python
 insert_rows(
     rows: list[tuple[object] | list[object]] | tuple[tuple[object] | list[object]] | int = 1,
-    idx: str | int = "end",
+    idx: str | int | None = None,
     heights: list[int] | tuple[int] | None = None,
     row_index: bool = False,
+    fill: bool = True,
     undo: bool = False,
     redraw: bool = True,
 ) -> EventDataDict
 ```
 Parameters:
-- `rows` if `int` will insert blank rows.
+- `rows` if `int` will insert that number of blank rows.
+- `idx` (`str`, `int`, `None`) either `str` e.g. `"A"` for `0`, `int` or `None` for end.
 - `heights` are the new rows displayed heights in pixels, leave as `None` for default.
-- `row_index` when `True` indicates there are row index values at the start of each row.
+- `row_index` when `True` assumes there are row index values at the start of each row.
+- `fill` when `True` any provided rows that are shorter than the Sheets longest row will be filled with empty values up to the length of the longest row.
 - `undo` when `True` adds the change to the Sheets undo stack.
 
 ___
@@ -2232,7 +2242,7 @@ ___
 ```python
 del_row(
     idx: int = 0,
-    data_indexes: bool = False,
+    data_indexes: bool = True,
     undo: bool = False,
     redraw: bool = True,
 ) -> EventDataDict
@@ -2248,8 +2258,8 @@ ___
 
 ```python
 del_rows(
-    rows: int | Iterator,
-    data_indexes: bool = False,
+    rows: int | Iterator[int],
+    data_indexes: bool = True,
     undo: bool = False,
     redraw: bool = True,
 ) -> EventDataDict
@@ -2266,7 +2276,7 @@ ___
 ```python
 del_column(
     idx: int = 0,
-    data_indexes: bool = False,
+    data_indexes: bool = True,
     undo: bool = False,
     redraw: bool = True,
 ) -> EventDataDict
@@ -2282,8 +2292,8 @@ ___
 
 ```python
 del_columns(
-    columns: int | Iterator,
-    data_indexes: bool = False,
+    columns: int | Iterator[int],
+    data_indexes: bool = True,
     undo: bool = False,
     redraw: bool = True,
 ) -> EventDataDict
@@ -4026,7 +4036,7 @@ Note that once you have hidden columns you can use the function `displayed_colum
 
 ```python
 display_columns(
-    columns: None | Literal["all"] | Iterator = None,
+    columns: None | Literal["all"] | Iterator[int] = None,
     all_columns_displayed: None | bool = None,
     reset_col_positions: bool = True,
     refresh: bool = False,
@@ -4064,7 +4074,7 @@ ___
 
 ```python
 hide_columns(
-    columns: int | set | Iterator = set(),
+    columns: int | set | Iterator[int] = set(),
     redraw: bool = True,
     deselect_all: bool = True,
 ) -> Sheet
@@ -4098,7 +4108,7 @@ Note that once you have hidden rows you can use the function `displayed_row_to_d
 
 ```python
 display_rows(
-    rows: None | Literal["all"] | Iterator = None,
+    rows: None | Literal["all"] | Iterator[int] = None,
     all_rows_displayed: None | bool = None,
     reset_row_positions: bool = True,
     refresh: bool = False,
@@ -4129,7 +4139,7 @@ ___
 
 ```python
 hide_rows(
-    rows: int | set | Iterator = set(),
+    rows: int | set | Iterator[int] = set(),
     redraw: bool = True,
     deselect_all: bool = True,
 ) -> Sheet
