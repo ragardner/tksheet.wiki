@@ -6,7 +6,7 @@
 - [Usage Examples](https://github.com/ragardner/tksheet/wiki/Version-7#usage-examples)
 - [Initialization Options](https://github.com/ragardner/tksheet/wiki/Version-7#initialization-options)
 ---
-- [Sheet Colors](https://github.com/ragardner/tksheet/wiki/Version-7#sheet-colors)
+- [Sheet Appearance](https://github.com/ragardner/tksheet/wiki/Version-7#sheet-appearance)
 - [Header and Index](https://github.com/ragardner/tksheet/wiki/Version-7#header-and-index)
 ---
 - [Bindings and Functionality](https://github.com/ragardner/tksheet/wiki/Version-7#bindings-and-functionality)
@@ -39,6 +39,9 @@
 ---
 - [Cell Text Editor](https://github.com/ragardner/tksheet/wiki/Version-7#cell-text-editor)
 - [Sheet Options and Other Functions](https://github.com/ragardner/tksheet/wiki/Version-7#sheet-options-and-other-functions)
+---
+- [Treeview Mode](https://github.com/ragardner/tksheet/wiki/Version-7#treeview-mode)
+- [Tags](https://github.com/ragardner/tksheet/wiki/Version-7#tags)
 ---
 - [Example Loading Data from Excel](https://github.com/ragardner/tksheet/wiki/Version-7#example-loading-data-from-excel)
 - [Example Custom Right Click and Text Editor Validation](https://github.com/ragardner/tksheet/wiki/Version-7#example-custom-right-click-and-text-editor-validation)
@@ -310,6 +313,8 @@ def __init__(
     default_row_index: Literal["letters", "numbers", "both"] = "numbers",
     data_reference: None | Sequence[Sequence[object]] = None,
     data: None | Sequence[Sequence[object]] = None,
+    # either (start row, end row, "rows"), (start column, end column, "rows") or
+    # (cells start row, cells start column, cells end row, cells end column, "cells")  # noqa: E501
     startup_select: tuple[int, int, str] | tuple[int, int, int, int, str] = None,
     startup_focus: bool = True,
     total_columns: int | None = None,
@@ -333,6 +338,57 @@ def __init__(
     all_columns_displayed: bool = True,
     displayed_rows: list[int] = [],
     all_rows_displayed: bool = True,
+    to_clipboard_delimiter: str = "\t",
+    to_clipboard_quotechar: str = '"',
+    to_clipboard_lineterminator: str = "\n",
+    from_clipboard_delimiters: list[str] | str = ["\t"],
+    show_default_header_for_empty: bool = True,
+    show_default_index_for_empty: bool = True,
+    page_up_down_select_row: bool = True,
+    expand_sheet_if_paste_too_big: bool = False,
+    paste_insert_column_limit: int | None = None,
+    paste_insert_row_limit: int | None = None,
+    show_dropdown_borders: bool = False,
+    arrow_key_down_right_scroll_page: bool = False,
+    cell_auto_resize_enabled: bool = True,
+    auto_resize_row_index: bool | Literal["empty"] = "empty",
+    auto_resize_columns: int | None = None,
+    auto_resize_rows: int | None = None,
+    set_cell_sizes_on_zoom: bool = False,
+    font: tuple[str, int, str] = FontTuple(
+        "Calibri",
+        13 if USER_OS == "darwin" else 11,
+        "normal",
+    ),
+    header_font: tuple[str, int, str] = FontTuple(
+        "Calibri",
+        13 if USER_OS == "darwin" else 11,
+        "normal",
+    ),
+    index_font: tuple[str, int, str] = FontTuple(
+        "Calibri",
+        13 if USER_OS == "darwin" else 11,
+        "normal",
+    ),  # currently has no effect
+    popup_menu_font: tuple[str, int, str] = FontTuple(
+        "Calibri",
+        13 if USER_OS == "darwin" else 11,
+        "normal",
+    ),
+    max_undos: int = 30,
+    column_drag_and_drop_perform: bool = True,
+    row_drag_and_drop_perform: bool = True,
+    empty_horizontal: int = 50,
+    empty_vertical: int = 50,
+    selected_rows_to_end_of_window: bool = False,
+    horizontal_grid_to_end_of_window: bool = False,
+    vertical_grid_to_end_of_window: bool = False,
+    show_vertical_grid: bool = True,
+    show_horizontal_grid: bool = True,
+    display_selected_fg_over_highlights: bool = False,
+    show_selected_cells_border: bool = True,
+    treeview: bool = False,
+    # colors
     outline_thickness: int = 0,
     outline_color: str = theme_light_blue["outline_color"],
     theme: str = "light blue",
@@ -379,55 +435,43 @@ def __init__(
     top_left_bg: str = theme_light_blue["top_left_bg"],
     top_left_fg: str = theme_light_blue["top_left_fg"],
     top_left_fg_highlight: str = theme_light_blue["top_left_fg_highlight"],
-    to_clipboard_delimiter: str = "\t",
-    to_clipboard_quotechar: str = '"',
-    to_clipboard_lineterminator: str = "\n",
-    from_clipboard_delimiters: list[str] | str = ["\t"],
-    show_default_header_for_empty: bool = True,
-    show_default_index_for_empty: bool = True,
-    page_up_down_select_row: bool = True,
-    expand_sheet_if_paste_too_big: bool = False,
-    paste_insert_column_limit: int | None = None,
-    paste_insert_row_limit: int | None = None,
-    show_dropdown_borders: bool = False,
-    arrow_key_down_right_scroll_page: bool = False,
-    cell_auto_resize_enabled: bool = True,
-    auto_resize_row_index: bool = True,
-    auto_resize_columns: int | None = None,
-    auto_resize_rows: int | None = None,
-    set_cell_sizes_on_zoom: bool = False,
-    font: tuple[str, int, str] = FontTuple(
-        "Calibri",
-        13 if USER_OS == "darwin" else 11,
-        "normal",
-    ),
-    header_font: tuple[str, int, str] = FontTuple(
-        "Calibri",
-        13 if USER_OS == "darwin" else 11,
-        "normal",
-    ),
-    index_font: tuple[str, int, str] = FontTuple(
-        "Calibri",
-        13 if USER_OS == "darwin" else 11,
-        "normal",
-    ),  # currently has no effect
-    popup_menu_font: tuple[str, int, str] = FontTuple(
-        "Calibri",
-        13 if USER_OS == "darwin" else 11,
-        "normal",
-    ),
-    max_undos: int = 30,
-    column_drag_and_drop_perform: bool = True,
-    row_drag_and_drop_perform: bool = True,
-    empty_horizontal: int = 50,
-    empty_vertical: int = 50,
-    selected_rows_to_end_of_window: bool = False,
-    horizontal_grid_to_end_of_window: bool = False,
-    vertical_grid_to_end_of_window: bool = False,
-    show_vertical_grid: bool = True,
-    show_horizontal_grid: bool = True,
-    display_selected_fg_over_highlights: bool = False,
-    show_selected_cells_border: bool = True,
+    vertical_scroll_background: str = theme_light_blue["vertical_scroll_background"],
+    horizontal_scroll_background: str = theme_light_blue["horizontal_scroll_background"],
+    vertical_scroll_troughcolor: str = theme_light_blue["vertical_scroll_troughcolor"],
+    horizontal_scroll_troughcolor: str = theme_light_blue["horizontal_scroll_troughcolor"],
+    vertical_scroll_lightcolor: str = theme_light_blue["vertical_scroll_lightcolor"],
+    horizontal_scroll_lightcolor: str = theme_light_blue["horizontal_scroll_lightcolor"],
+    vertical_scroll_darkcolor: str = theme_light_blue["vertical_scroll_darkcolor"],
+    horizontal_scroll_darkcolor: str = theme_light_blue["horizontal_scroll_darkcolor"],
+    vertical_scroll_relief: str = theme_light_blue["vertical_scroll_relief"],
+    horizontal_scroll_relief: str = theme_light_blue["horizontal_scroll_relief"],
+    vertical_scroll_troughrelief: str = theme_light_blue["vertical_scroll_troughrelief"],
+    horizontal_scroll_troughrelief: str = theme_light_blue["horizontal_scroll_troughrelief"],
+    vertical_scroll_bordercolor: str = theme_light_blue["vertical_scroll_bordercolor"],
+    horizontal_scroll_bordercolor: str = theme_light_blue["horizontal_scroll_bordercolor"],
+    vertical_scroll_borderwidth: int = 1,
+    horizontal_scroll_borderwidth: int = 1,
+    vertical_scroll_gripcount: int = 0,
+    horizontal_scroll_gripcount: int = 0,
+    vertical_scroll_active_bg: str = theme_light_blue["vertical_scroll_active_bg"],
+    horizontal_scroll_active_bg: str = theme_light_blue["horizontal_scroll_active_bg"],
+    vertical_scroll_not_active_bg: str = theme_light_blue["vertical_scroll_not_active_bg"],
+    horizontal_scroll_not_active_bg: str = theme_light_blue["horizontal_scroll_not_active_bg"],
+    vertical_scroll_pressed_bg: str = theme_light_blue["vertical_scroll_pressed_bg"],
+    horizontal_scroll_pressed_bg: str = theme_light_blue["horizontal_scroll_pressed_bg"],
+    vertical_scroll_active_fg: str = theme_light_blue["vertical_scroll_active_fg"],
+    horizontal_scroll_active_fg: str = theme_light_blue["horizontal_scroll_active_fg"],
+    vertical_scroll_not_active_fg: str = theme_light_blue["vertical_scroll_not_active_fg"],
+    horizontal_scroll_not_active_fg: str = theme_light_blue["horizontal_scroll_not_active_fg"],
+    vertical_scroll_pressed_fg: str = theme_light_blue["vertical_scroll_pressed_fg"],
+    horizontal_scroll_pressed_fg: str = theme_light_blue["horizontal_scroll_pressed_fg"],
+    scrollbar_theme_inheritance: str = "default",
+    scrollbar_show_arrows: bool = True,
+    # changing the arrowsize (width) of the scrollbars
+    # is not working with 'default' theme
+    # use 'clam' theme instead if you want to change the width
+    vertical_scroll_arrowsize: str | int = "",
+    horizontal_scroll_arrowsize: str | int = "",
 ) -> None
 ```
 - `name` setting a name for the sheet is useful when you have multiple sheets and you need to determine which one an event came from.
@@ -437,11 +481,18 @@ def __init__(
 - `data_reference` and `data` are essentially the same.
 - `row_index` and `index` are the same, `index` takes priority, same as with `headers` and `header`.
 - `startup_select` either `(start row, end row, "rows")`, `(start column, end column, "rows")` or `(start row, start column, end row, end column, "cells")`. The start/end row/column variables need to be `int`s.
+- `auto_resize_row_index` either `True`, `False` or `"empty"`.
+    - `"empty"` it will only automatically resize if the row index is empty.
+    - `True` it will always automatically resize.
+    - `False` it will never automatically resize.
 
-You can change these settings after initialization using the [`set_options()` function](https://github.com/ragardner/tksheet/wiki/Version-7#sheet-options-and-other-functions).
+You can change most of these settings after initialization using the [`set_options()` function](https://github.com/ragardner/tksheet/wiki/Version-7#sheet-options-and-other-functions).
+- `scrollbar_theme_inheritance` and `scrollbar_show_arrows` will only work on `Sheet()` initialization, not with `set_options()`
 
 ---
-# **Sheet Colors**
+# **Sheet Appearance**
+
+### **Sheet Colors**
 
 To change the colors of individual cells, rows or columns use the functions listed under [highlighting cells](https://github.com/ragardner/tksheet/wiki/Version-7#highlighting-cells).
 
@@ -452,7 +503,10 @@ Use a tkinter color or a hex string e.g.
 ```python
 my_sheet_widget.set_options(table_bg="black")
 my_sheet_widget.set_options(table_bg="#000000")
+my_sheet_widget.set_options(horizontal_scroll_pressed_bg="red")
 ```
+
+#### **Set options**
 
 ```python
 set_options(
@@ -504,6 +558,30 @@ popup_menu_fg
 popup_menu_bg
 popup_menu_highlight_bg
 popup_menu_highlight_fg
+
+# scroll bars
+vertical_scroll_background
+horizontal_scroll_background
+vertical_scroll_troughcolor
+horizontal_scroll_troughcolor
+vertical_scroll_lightcolor
+horizontal_scroll_lightcolor
+vertical_scroll_darkcolor
+horizontal_scroll_darkcolor
+vertical_scroll_bordercolor
+horizontal_scroll_bordercolor
+vertical_scroll_active_bg
+horizontal_scroll_active_bg
+vertical_scroll_not_active_bg
+horizontal_scroll_not_active_bg
+vertical_scroll_pressed_bg
+horizontal_scroll_pressed_bg
+vertical_scroll_active_fg
+horizontal_scroll_active_fg
+vertical_scroll_not_active_fg
+horizontal_scroll_not_active_fg
+vertical_scroll_pressed_fg
+horizontal_scroll_pressed_fg
 )
 ```
 
@@ -511,7 +589,29 @@ Otherwise you can change the theme using the below function.
 ```python
 change_theme(theme: str = "light blue", redraw: bool = True) -> Sheet
 ```
-- `theme` (`str`) options (themes) are currently `light blue`, `light green`, `dark`, `dark blue` and `dark green`.
+- `theme` (`str`) options (themes) are currently `"light blue"`, `"light green"`, `"dark"`, `"black"`, `"dark blue"` and `"dark green"`.
+
+### **Scrollbar Appearance**
+
+**Scrollbar colors:**
+
+The above [function and keyword arguments](https://github.com/ragardner/tksheet/wiki/Version-7#set-options) can be used to change the colors of the scroll bars.
+
+**Scrollbar relief, size, arrows, etc.**
+
+Some scroll bar style options can only be changed on `Sheet()` initialization, others can be changed whenever using `set_options()`.
+- Options that can only be set in the `= Sheet(...)` initialization:
+    - `scrollbar_theme_inheritance: str = "default"`
+        - This is which tkinter theme to inherit the new style from, changing the width of the scroll bar might not work with the `"default"` theme. If this is the case try using `"clam"` instead.
+    - `scrollbar_show_arrows: bool`
+        - When `False` the scroll bars arrow buttons on either end will be hidden, this may effect the width of the scroll bar.
+- Options that can be set using `set_options()` also:
+    - `vertical_scroll_borderwidth: int`
+    - `horizontal_scroll_borderwidth: int`
+    - `vertical_scroll_gripcount: int`
+    - `horizontal_scroll_gripcount: int`
+    - `vertical_scroll_arrowsize: str | int`
+    - `horizontal_scroll_arrowsize: str | int`
 
 ---
 # **Header and Index**
@@ -850,13 +950,7 @@ Keys:
     - The layout is always: `"selection_boxes": {(start row, start column, up to but not including row, up to but not including column): selection box type}`.
         - The row/column indexes are `int`s and the selection box type is a `str` either `"cells"`, `"rows"` or `"columns"`.
     - The `dict` will be empty if there is nothing selected.
-- Key **`["selected"]`** the value of this when there is something selected on the sheet is a `namedtuple` which contains the values: `(row: int, column: int, type_: str (either "cell", "row" or "column"), tags: tuple)`.
-    - The `tags` in this `namedtuple` are the tags of the rectangle on the canvas. They are the following:
-        - Index `[0]` - `"selected"`.
-        - Index `[1]` - `f"{start row}_{start column}_{up to row}_{up to column}"` - the dimensions of the box it's attached to.
-        - Index `[2]` - `int` - the canvas id of the box it's attached to.
-        - Index `[3]` - `f"{current box row}_{current box column}"` - the displayed position of currently selected box.
-        - Index `[4]` - `f"type_{type_}"` - the type of the box it's attached to (either "cells", "rows" or "columns").
+- Key **`["selected"]`** the value of this when there is something selected on the sheet is a `namedtuple`. The values of which can be found [here](https://github.com/ragardner/tksheet/wiki/Version-7#get-the-currently-selected-cell).
     - When nothing is selected or the event is not relevant to the currently selected box, such as a resize event it will be an empty `tuple`.
 - Key **`["being_selected"]`** if any selection box is in the process of being drawn by holding down mouse button 1 and dragging then this will be a tuple with the following layout:
     - `(start row, start column, up to but not including row, up to but not including column, selection box type)`.
@@ -969,7 +1063,10 @@ focus_set(
 # **tkinter and tksheet Events**
 
 - With the `Sheet.bind()` function you can bind things in the usual way you would in tkinter and they will bind to all the `tksheet` canvases.
-- There are also two special `tksheet` events you can bind, `"<<SheetModified>>"` and `"<<SheetRedrawn>>"`.
+- There are also the following special `tksheet` events you can bind:
+    - `"<<SheetModified>>"`
+    - `"<<SheetRedrawn>>"`
+    - `"<<SheetSelect>>"`
 
 ```python
 bind(
@@ -994,6 +1091,7 @@ Parameters:
         - `"move_rows"` when a user has dragged and dropped rows.
     - `"<<SheetRedrawn>>"` emitted whenever the sheet GUI was refreshed (redrawn). The data for this event will be different than the usual event data, it is simply:
         - `{"sheetname": name of your sheet, "header": bool True if the header was redrawn, "row_index": bool True if the index was redrawn, "table": bool True if the the table was redrawn}`
+    - `"<<SheetSelect>>"` encompasses all select events and emits the same event as `"<<SheetModified>>"` but with the event name: `"select"`.
 
 Example:
 ```python
@@ -1775,6 +1873,41 @@ Example:
 ```python
 # clears column D
 sheet["D"].clear()
+```
+
+#### **Using a span to tag cells**
+
+Tag cells, rows or columns depending on the spans kind, more information on tags [here](https://github.com/ragardner/tksheet/wiki/Version-7#tags).
+
+```python
+tag(*tags) -> Span
+```
+Notes:
+- If `span.kind` is `"cell"` then cells will be tagged, if it's a row span then rows will be and so for columns.
+
+Example:
+```python
+# tags rows 2, 3, 4 with "hello world"
+sheet[2:5].tag("hello world")
+```
+
+#### **Using a span to untag cells**
+
+Remove **all** tags from cells, rows or columns depending on the spans kind, more information on tags [here](https://github.com/ragardner/tksheet/wiki/Version-7#tags).
+
+```python
+untag() -> Span
+```
+Notes:
+- If `span.kind` is `"cell"` then cells will be untagged, if it's a row span then rows will be and so for columns.
+
+Example:
+```python
+# tags rows 2, 3, 4 with "hello" and "bye"
+sheet[2:5].tag("hello", "bye")
+
+# removes both "hello" and "bye" tags from rows 2, 3, 4
+sheet[2:5].untag()
 ```
 
 #### **Set the spans orientation**
@@ -2963,8 +3096,6 @@ get_dropdowns() -> dict
 Returns:
 ```python
 {(row int, column int): {'values': values,
-                         'window': "no dropdown open", #the actual frame object if one exists
-                         'canvas_id': "no dropdown open", #the canvas id of the frame object if one exists
                          'select_function': selection_function,
                          'modified_function': modified_function,
                          'state': state,
@@ -3573,24 +3704,23 @@ get_column_alignments() -> dict
 ---
 # **Getting Selected Cells**
 
+#### **Get the currently selected cell**
+
+This is always a single cell, the one, for example, in which the cell text editor opens when making single edits.
+
 ```python
-get_currently_selected() -> tuple | CurrentlySelectedClass
+get_currently_selected() -> tuple | Selected
 ```
-- Returns `namedtuple` of `(row, column, type_, tags)` e.g. `(0, 0, "column", (tags))`
-   - `type_` can be `"row"`, `"column"` or `"cell"`
-   - `tags` resembles the following:
-```python
-"""
-As an example of currently selected tags
-"""
-(
-    "selected",  # name
-    "0_0_1_1",  # dimensions of box it's attached to
-    250,  # canvas item id of currently selected rectangle
-    "0_0",  # coordinates "row_column" of currently selected box
-    "type_cells",  # type of box it's attached to, "type_cells", "type_rows" or "type_columns"
-)
-```
+Notes:
+- Returns either:
+    - `namedtuple` of `(row, column, type_, box, iid, fill_iid)`.
+        - `type_` can be `"rows"`, `"columns"` or `"cells"`.
+        - `box` `tuple[int, int, int, int]` are the coordinates of the box that the currently selected box is attached to.
+            - `(from row, from column, up to but not including row, up to but not including column)`.
+        - `iid` is the canvas item id of the currently selected box.
+        - `fill_iid` is the canvas item id of the box that the currently selected box is attached to.
+    - An empty `tuple` if nothing is selected.
+- Can also use `sheet.selected` as shorter `@property` version of the function.
 
 Example:
 ```python
@@ -3599,6 +3729,9 @@ if currently_selected:
     row = currently_selected.row
     column = currently_selected.column
     type_ = currently_selected.type_
+
+if self.sheet.selected:
+    ...
 ```
 
 ___
@@ -4256,14 +4389,19 @@ cell_completely_visible(r: int, c: int, seperate_axes: bool = False) -> bool
 ___
 
 ```python
-set_xview(position: float, option: str = "moveto") -> Sheet
+set_xview(position: None | float = None, option: str = "moveto") -> Sheet | tuple[float, float]
 ```
+Notes:
+- If `position` is `None` then `tuple[float, float]` of main table `xview()` is returned.
+- `xview` and `xview_moveto` have the same behaviour.
 
 ___
 
 ```python
-set_yview(position: float, option: str = "moveto") -> Sheet
+set_yview(position: None | float = None, option: str = "moveto") -> Sheet | tuple[float, float]
 ```
+- If `position` is `None` then `tuple[float, float]` of main table `yview()` is returned.
+- `yview` and `yview_moveto` have the same behaviour.
 
 ___
 
@@ -4333,9 +4471,50 @@ hide_columns(
     columns: int | set | Iterator[int] = set(),
     redraw: bool = True,
     deselect_all: bool = True,
+    data_indexes: bool = False,
 ) -> Sheet
 ```
+Parameters:
 - **NOTE**: `columns` (`int`) uses displayed column indexes, not data indexes. In other words the indexes of the columns displayed on the screen are the ones that are hidden, this is useful when used in conjunction with `get_selected_columns()`.
+- `data_indexes` is only applicable when there are already columns hidden. When `False` it makes the `columns` parameter indexes represent displayed columns and not the underlying Sheet data columns. When `True` the indexes represent data indexes.
+
+Example:
+```python
+columns_to_hide = set(sheet.data_c(c) for c in sheet.get_selected_columns())
+sheet.hide_columns(
+    columns_to_hide,
+    data_indexes=True,
+)
+```
+
+___
+
+#### **Unhide specific columns**
+
+```python
+show_columns(
+    columns: int | Iterator[int],
+    redraw: bool = True,
+    deselect_all: bool = True,
+) -> Sheet
+```
+Parameters:
+- **NOTE**: `columns` (`int`) uses data column indexes, not displayed indexes. In other words the indexes of the columns which represent the underlying data are shown.
+
+Example:
+```python
+# converting displayed column indexes to data indexes using data_c(c)
+columns = set(sheet.data_c(c) for c in sheet.get_selected_columns())
+
+# hiding columns
+sheet.hide_columns(
+    columns,
+    data_indexes=True,
+)
+
+# showing them again
+sheet.show_columns(columns)
+```
 
 ___
 
@@ -4344,6 +4523,7 @@ ___
 Convert a displayed column index to a data index. If the internal `all_columns_displayed` attribute is `True` then it will simply return the provided argument.
 ```python
 displayed_column_to_data(c)
+data_c(c)
 ```
 
 ___
@@ -4398,9 +4578,50 @@ hide_rows(
     rows: int | set | Iterator[int] = set(),
     redraw: bool = True,
     deselect_all: bool = True,
+    data_indexes: bool = False,
 ) -> Sheet
 ```
+Parameters:
 - **NOTE**: `rows` (`int`) uses displayed row indexes, not data indexes. In other words the indexes of the rows displayed on the screen are the ones that are hidden, this is useful when used in conjunction with `get_selected_rows()`.
+- `data_indexes` is only applicable when there are already rows hidden. When `False` it makes the `rows` parameter indexes represent displayed rows and not the underlying Sheet data rows. When `True` the indexes represent data indexes.
+
+Example:
+```python
+rows_to_hide = set(sheet.data_r(r) for r in sheet.get_selected_rows())
+sheet.hide_rows(
+    rows_to_hide,
+    data_indexes=True,
+)
+```
+
+___
+
+#### **Unhide specific rows**
+
+```python
+show_rows(
+    rows: int | Iterator[int],
+    redraw: bool = True,
+    deselect_all: bool = True,
+) -> Sheet
+```
+Parameters:
+- **NOTE**: `rows` (`int`) uses data row indexes, not displayed indexes. In other words the indexes of the rows which represent the underlying data are shown.
+
+Example:
+```python
+# converting displayed row indexes to data indexes using data_r(r)
+rows = set(sheet.data_r(r) for r in sheet.get_selected_rows())
+
+# hiding rows
+sheet.hide_rows(
+    rows,
+    data_indexes=True,
+)
+
+# showing them again
+sheet.show_rows(rows)
+```
 
 ___
 
@@ -4418,6 +4639,7 @@ ___
 Convert a displayed row index to a data index. If the internal `all_rows_displayed` attribute is `True` then it will simply return the provided argument.
 ```python
 displayed_row_to_data(r)
+data_r(r)
 ```
 
 ___
@@ -4527,11 +4749,29 @@ open_index_cell(ignore_existing_editor: bool = True) -> Sheet
 
 ___
 
+#### **Set the cell text editor value if it is open**
+
+**Table:**
+
 ```python
 set_text_editor_value(
     text: str = "",
-    r: int | None = None,
-    c: int | None = None,
+) -> Sheet
+```
+
+**Index:**
+
+```python
+set_index_text_editor_value(
+    text: str = "",
+) -> Sheet
+```
+
+**Header:**
+
+```python
+set_header_text_editor_value(
+    text: str = "",
 ) -> Sheet
 ```
 
@@ -4847,6 +5087,121 @@ ___
 Refresh the table.
 ```python
 redraw(redraw_header: bool = True, redraw_row_index: bool = True) -> Sheet
+```
+
+---
+# **Treeview Mode**
+
+This is a work in progress and still being tested and changed.
+
+---
+# **Tags**
+
+Tags can be used to keep track of specific cells, rows and columns wherever they move. Note that:
+- If rows/columns are deleted the the associated tags will be also.
+- There is no equivalent `tag_bind` functionality at this time.
+- All tagging functions use data indexes (not displayed indexes) - this is only relevant when there are hidden rows/columns.
+
+#### **Tag a specific cell**
+
+```python
+tag_cell(
+    cell: tuple[int, int],
+    *tags,
+) -> Sheet
+```
+Example:
+```python
+sheet.tag_cell((0, 0), "tag a1", "tag a1 no.2")
+```
+
+___
+
+#### **Tag specific rows**
+
+```python
+tag_rows(
+    rows: int | Iterator[int],
+    *tags,
+) -> Sheet
+```
+
+___
+
+#### **Tag specific columns**
+
+```python
+tag_columns(
+    columns: int | Iterator[int],
+    *tags,
+) -> Sheet
+```
+
+___
+
+#### **Tag using a span**
+
+```python
+tag(
+    *key: CreateSpanTypes,
+    tags: Iterator[str] | str = "",
+) -> Sheet
+```
+
+___
+
+#### **Untag**
+
+```python
+untag(
+    cell: tuple[int, int] | None = None,
+    rows: int | Iterator[int] | None = None,
+    columns: int | Iterator[int] | None = None,
+) -> Sheet
+```
+- This removes all tags from the cell, rows or columns provided.
+
+___
+
+#### **Delete tags**
+
+```python
+tag_del(
+    *tags,
+    cells: bool = True,
+    rows: bool = True,
+    columns: bool = True,
+) -> Sheet
+```
+- This deletes the provided tags from all `cells` if `True`, `rows` if `True` and `columns` if `True`.
+
+___
+
+#### **Get cells, rows or columns associated with tags**
+
+```python
+tag_has(
+    *tags,
+) -> DotDict
+```
+Notes:
+- Returns all cells, rows and columns associated with **any** of the provided tags in the form of a `dict` with dot notation accessbility which has the following keys:
+    - `"cells"` - with a value of `set[tuple[int, int]]` where the `tuple`s are cell coordinates - `(row, column)`.
+    - `"rows"` - with a value of `set[int]` where the `int`s are rows.
+    - `"columns"` - with a value of `set[int]` where the `int`s are columns.
+- Returns data indexes.
+- This function **updates** the `set`s with any cells/rows/columns associated with each tag, it does **not** return cells/rows/columns that have all the provided tags.
+
+Example:
+```python
+sheet.tag_rows((0, 1), "row tag a", "row tag b")
+sheet.tag_rows(4, "row tag b")
+sheet.tag_rows(5, "row tag c")
+sheet.tag_rows(6, "row tag d")
+with_tags = sheet.tag_has("row tag b", "row tag c")
+
+print (with_tags.rows)
+# prints {0, 1, 4, 5}
 ```
 
 ---
