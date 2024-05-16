@@ -388,6 +388,8 @@ def __init__(
     display_selected_fg_over_highlights: bool = False,
     show_selected_cells_border: bool = True,
     treeview: bool = False,
+    treeview_indent: str | int = "3",
+    rounded_boxes: bool = True,
     # colors
     outline_thickness: int = 0,
     outline_color: str = theme_light_blue["outline_color"],
@@ -856,6 +858,8 @@ It has the following layout and keys:
     "key": "",
     "value": None,
     "loc": tuple(),
+    "row": None,
+    "column": None,
     "resized": {
         "rows": {},
         "columns": {},
@@ -967,6 +971,8 @@ Keys:
 - Key **`["loc"]`** is for cell editing events to show the displayed (not data) coordinates of the event. It will be **either:**
     - A tuple of `(int displayed row index, int displayed column index)` in the case of editing table cells.
     - A single `int` in the case of editing index/header cells.
+- Key **`["row"]`** is for cell editing events to show the displayed (not data) row number `int` of the event. If the event was not a cell editing event or a header cell was edited the value will be `None`.
+- Key **`["column"]`** is for cell editing events to show the displayed (not data) column number `int` of the event. If the event was not a cell editing event or an index cell was edited the value will be `None`.
 - Key **`["resized"]["rows"]`** is for row height resizing events, it will be a `dict` with the following layout:
     - `{int displayed row index: {"old_size": old_height, "new_size": new_height}}`.
     - If no rows have been resized then the value for `["resized"]["rows"]` will be an empty `dict`.
@@ -1030,6 +1036,8 @@ paste(event: object = None) -> Sheet
 delete(event: object = None) -> Sheet
 undo(event: object = None) -> Sheet
 redo(event: object = None) -> Sheet
+zoom_in() -> Sheet
+zoom_out() -> Sheet
 ```
 
 ___
@@ -2533,9 +2541,12 @@ insert_columns(
     idx: str | int | None = None,
     widths: list[int] | tuple[int] | None = None,
     headers: bool = False,
-    create_selections: bool = True,
+    fill: bool = True,
     undo: bool = False,
     emit_event: bool = False,
+    create_selections: bool = True,
+    add_row_heights: bool = True,
+    push_ops: bool = True,
     redraw: bool = True,
 ) -> EventDataDict
 ```
@@ -2547,6 +2558,9 @@ Parameters:
 - `fill` when `True` any provided columns that are shorter than the Sheets longest column will be filled with empty values up to the length of the longest column.
 - `undo` when `True` adds the change to the Sheets undo stack.
 - `emit_event` when `True` causes a `"<<SheetModified>>` event to occur if it has been bound, see [here](https://github.com/ragardner/tksheet/wiki/Version-7#tkinter-and-tksheet-events) for more information.
+- `create_selections` when `True` creates a selection box for the newly inserted columns.
+- `add_row_heights` when `True` creates rows if there are no pre-existing rows.
+- `push_ops` when `True` increases the indexes of all cell/column options such as dropdown boxes, highlights and data formatting.
 
 ___
 
@@ -2561,6 +2575,9 @@ insert_rows(
     fill: bool = True,
     undo: bool = False,
     emit_event: bool = False,
+    create_selections: bool = True,
+    add_column_widths: bool = True,
+    push_ops: bool = True,
     redraw: bool = True,
 ) -> EventDataDict
 ```
@@ -2572,6 +2589,9 @@ Parameters:
 - `fill` when `True` any provided rows that are shorter than the Sheets longest row will be filled with empty values up to the length of the longest row.
 - `undo` when `True` adds the change to the Sheets undo stack.
 - `emit_event` when `True` causes a `"<<SheetModified>>` event to occur if it has been bound, see [here](https://github.com/ragardner/tksheet/wiki/Version-7#tkinter-and-tksheet-events) for more information.
+- `create_selections` when `True` creates a selection box for the newly inserted rows.
+- `add_column_widths` when `True` creates columns if there are no pre-existing columns.
+- `push_ops` when `True` increases the indexes of all cell/row options such as dropdown boxes, highlights and data formatting.
 
 ___
 
@@ -2809,6 +2829,15 @@ Parameters:
 
 ___
 
+Get a mapping (`dict`) of all `old: new` column indexes.
+
+```python
+full_move_columns_idxs(data_idxs: dict[int, int]) -> dict[int, int]
+```
+- e.g. converts `{0: 1}` to `{0: 1, 1: 0}` if the maximum Sheet column number is `1`.
+
+___
+
 #### **Move any rows to new locations**
 
 ```python
@@ -2834,10 +2863,19 @@ Parameters:
 
 ___
 
+Get a mapping (`dict`) of all `old: new` row indexes.
+
+```python
+full_move_rows_idxs(data_idxs: dict[int, int]) -> dict[int, int]
+```
+- e.g. converts `{0: 1}` to `{0: 1, 1: 0}` if the maximum Sheet row number is `1`.
+
+___
+
 #### **Make all data rows the same length**
 
 ```python
-equalize_data_row_lengths(include_header: bool = False) -> int
+equalize_data_row_lengths(include_header: bool = True) -> int
 ```
 - Makes every list in the table have the same number of elements, goes by longest list. This will only affect the data variable, not visible columns.
 - Returns the new row length for all rows in the Sheet.
@@ -3132,15 +3170,15 @@ ___
 #### **Close a dropdown box**
 
 ```python
-close_dropdown(r: int, c: int) -> Sheet
+close_dropdown(r: int | None = None, c: int | None = None) -> Sheet
 ```
 
 ```python
-close_header_dropdown(c: int) -> Sheet
+close_header_dropdown(c: int | None = None) -> Sheet
 ```
 
 ```python
-close_index_dropdown(r: int) -> Sheet
+close_index_dropdown(r: int | None = None) -> Sheet
 ```
 Notes:
 - Also destroys any opened text editor windows.
@@ -3742,7 +3780,7 @@ get_selected_rows(
     get_cells: bool = False,
     get_cells_as_rows: bool = False,
     return_tuple: bool = False,
-) -> tuple | set
+) -> tuple[int] | tuple[tuple[int, int]] | set[int] | set[tuple[int, int]]
 ```
 
 ___
@@ -3752,7 +3790,7 @@ get_selected_columns(
     get_cells: bool = False,
     get_cells_as_columns: bool = False,
     return_tuple: bool = False,
-) -> tuple | set
+) -> tuple[int] | tuple[tuple[int, int]] | set[int] | set[tuple[int, int]]
 ```
 
 ___
@@ -3763,7 +3801,7 @@ get_selected_cells(
     get_columns: bool = False,
     sort_by_row: bool = False,
     sort_by_column: bool = False,
-) -> list | set
+) -> list[tuple[int, int]] | set[tuple[int, int]]
 ```
 
 ___
@@ -3843,7 +3881,14 @@ all_selected() -> bool
 ___
 
 ```python
-get_ctrl_x_c_boxes() -> tuple[dict[tuple[int, int, int, int], str], int]
+get_ctrl_x_c_boxes(nrows: bool = True) -> tuple[dict[tuple[int, int, int, int], str], int]
+```
+
+___
+
+```python
+@property
+ctrl_boxes() -> dict[tuple[int, int, int, int], str]
 ```
 
 ___
@@ -3982,16 +4027,48 @@ create_selection_box(
 ___
 
 ```python
+@boxes.setter
+boxes(boxes: Sequence[tuple[tuple[int, int, int, int], str]])
+```
+- Can be used to set the Sheets selection boxes, deselects everything before setting.
+
+Example:
+```python
+sheet.boxes = [
+    ((0, 0, 3, 3), "cells"),
+    ((4, 0, 5, 10), "rows"),
+]
+```
+- The above would select a cells box from cell `A1` up to and including cell `C3` and row `4` (in python index, `5` as excel index) where the sheet has 10 columns.
+- The `str` in the type hint should be either `"cells"` or `"rows"` or `"columns"`.
+
+___
+
+```python
 recreate_all_selection_boxes() -> Sheet
 ```
 
 ___
+
+Deselect a specific cell, row or column.
 
 ```python
 deselect(
     row: int | None | str = None,
     column: int | None = None,
     cell: tuple | None = None,
+    redraw: bool = True,
+) -> Sheet
+```
+
+___
+
+Deselect any cell, row or column selection box conflicting with `rows` and/or `columns`.
+
+```python
+deselect_any(
+    rows: Iterator[int] | int | None,
+    columns: Iterator[int] | int | None,
     redraw: bool = True,
 ) -> Sheet
 ```
@@ -4142,6 +4219,8 @@ get_row_heights(canvas_positions: bool = False) -> list[float]
 
 ___
 
+#### **Set or reset displayed column widths/lines**
+
 ```python
 set_column_widths(
     column_widths: Iterator[int, float] | None = None,
@@ -4151,6 +4230,8 @@ set_column_widths(
 ```
 
 ___
+
+#### **Set or reset displayed row heights/lines**
 
 ```python
 set_row_heights(
@@ -4162,12 +4243,16 @@ set_row_heights(
 
 ___
 
+#### **Set the width of the index to a str or existing values**
+
 ```python
 set_width_of_index_to_text(text: None | str = None, *args, **kwargs) -> Sheet
 ```
 - `text` (`str`, `None`) provide a `str` to set the width to or use `None` to set it to existing values in the index.
 
 ___
+
+#### **Set the width of the index to a value in pixels**
 
 ```python
 set_index_width(pixels: int, redraw: bool = True) -> Sheet
@@ -4176,6 +4261,8 @@ set_index_width(pixels: int, redraw: bool = True) -> Sheet
 
 ___
 
+#### **Set the height of the header to a str or existing values**
+
 ```python
 set_height_of_header_to_text(text: None | str = None) -> Sheet
 ```
@@ -4183,11 +4270,15 @@ set_height_of_header_to_text(text: None | str = None) -> Sheet
 
 ___
 
+#### **Set the height of the header to a value in pixels**
+
 ```python
 set_header_height_pixels(pixels: int, redraw: bool = True) -> Sheet
 ```
 
 ___
+
+#### **Set the height of the header to accomodate a number of lines**
 
 ```python
 set_header_height_lines(nlines: int, redraw: bool = True) -> Sheet
@@ -4195,17 +4286,25 @@ set_header_height_lines(nlines: int, redraw: bool = True) -> Sheet
 
 ___
 
+#### **Delete displayed column lines**
+
 ```python
 del_column_position(idx: int, deselect_all: bool = False) -> Sheet
+del_column_positions(idxs: Iterator[int] | None = None) -> Sheet
 ```
 
 ___
+
+#### **Delete displayed row lines**
 
 ```python
 del_row_position(idx: int, deselect_all: bool = False) -> Sheet
+del_row_positions(idxs: Iterator[int] | None = None) -> Sheet
 ```
 
 ___
+
+#### **Insert a displayed row line**
 
 ```python
 insert_row_position(
@@ -4218,6 +4317,8 @@ insert_row_position(
 
 ___
 
+#### **Insert a displayed column line**
+
 ```python
 insert_column_position(
     idx: Literal["end"] | int = "end",
@@ -4228,6 +4329,8 @@ insert_column_position(
 ```
 
 ___
+
+#### **Insert multiple displayed row lines**
 
 ```python
 insert_row_positions(
@@ -4240,6 +4343,8 @@ insert_row_positions(
 
 ___
 
+#### **Insert multiple displayed column lines**
+
 ```python
 insert_column_positions(
     idx: Literal["end"] | int = "end",
@@ -4251,6 +4356,8 @@ insert_column_positions(
 
 ___
 
+#### **Set the number of displayed row lines and column lines**
+
 ```python
 sheet_display_dimensions(
     total_rows: int | None =None,
@@ -4260,11 +4367,15 @@ sheet_display_dimensions(
 
 ___
 
+#### **Move a displayed row line**
+
 ```python
 move_row_position(row: int, moveto: int) -> Sheet
 ```
 
 ___
+
+#### **Move a displayed column line**
 
 ```python
 move_column_position(column: int, moveto: int) -> Sheet
@@ -4272,11 +4383,15 @@ move_column_position(column: int, moveto: int) -> Sheet
 
 ___
 
+#### **Get a list of default column width values**
+
 ```python
 get_example_canvas_column_widths(total_cols: int | None = None) -> list[float]
 ```
 
 ___
+
+#### **Get a list of default row height values**
 
 ```python
 get_example_canvas_row_heights(total_rows: int | None = None) -> list[float]
@@ -4284,11 +4399,15 @@ get_example_canvas_row_heights(total_rows: int | None = None) -> list[float]
 
 ___
 
+#### **Verify a list of row heights or canvas y coordinates**
+
 ```python
 verify_row_heights(row_heights: list[float], canvas_positions: bool = False) -> bool
 ```
 
 ___
+
+#### **Verify a list of column widths or canvas x coordinates**
 
 ```python
 verify_column_widths(column_widths: list[float], canvas_positions: bool = False) -> bool
@@ -4318,6 +4437,15 @@ Notes:
 
 ___
 
+Check if any Sheet widgets have focus.
+
+```python
+has_focus() -> bool:
+```
+- Includes child widgets such as scroll bars.
+
+___
+
 ```python
 identify_region(event: object) -> Literal["table", "index", "header", "top left"]
 ```
@@ -4344,18 +4472,19 @@ identify_column(
 
 ___
 
-#### **Sheet control actions for binding your own keys to**
+#### **Sheet control actions**
 
 For example: `sheet.bind("<Control-B>", sheet.paste)`
 
 ```python
-cut(event: object = None) -> Sheet
-copy(event: object = None) -> Sheet
-paste(event: object = None) -> Sheet
-delete(event: object = None) -> Sheet
-undo(event: object = None) -> Sheet
-redo(event: object = None) -> Sheet
+cut(event: object = None, validation: bool = True) -> None | EventDataDict
+paste(event: object = None, validation: bool = True) -> None | EventDataDict
+delete(event: object = None, validation: bool = True) -> None | EventDataDict
+copy(event: object = None) -> None | EventDataDict
+undo(event: object = None) -> None | EventDataDict
+redo(event: object = None) -> None | EventDataDict
 ```
+- `validation` (`bool`) when `False` disables any bound `edit_validation()` function from running.
 
 ---
 # **Scroll Positions and Cell Visibility**
@@ -4492,6 +4621,20 @@ self.sheet.display_columns([2, 4, 7], all_displayed = False)
 ___
 
 #### **Get all columns displayed boolean**
+
+**Get the bool**
+```python
+@property
+all_columns()
+```
+- e.g. `get_all_columns_displayed = sheet.all_columns`.
+
+**Set the bool**
+```python
+@all_columns.setter
+all_columns(a: bool)
+```
+e.g. `sheet.all_columns = True`.
 
 ```python
 all_columns_displayed(a: bool | None = None) -> bool
@@ -4662,6 +4805,20 @@ sheet.show_rows(rows)
 ___
 
 #### **Get all rows displayed boolean**
+
+**Get the bool**
+```python
+@property
+all_rows()
+```
+- e.g. `get_all_rows_displayed = sheet.all_rows`.
+
+**Set the bool**
+```python
+@all_rows.setter
+all_rows(a: bool)
+```
+e.g. `sheet.all_rows = True`.
 
 ```python
 all_rows_displayed(a: bool | None = None) -> bool
@@ -5599,7 +5756,7 @@ class demo(tk.Tk):
                 "",
                 "",
             ],
-            theme="black",
+            theme="dark",
             height=520,
             width=930,
         )
@@ -5656,21 +5813,23 @@ class demo(tk.Tk):
             "#fa6441",
             "#f85037",
         )
-        # self.sheet.align_columns(columns=2, align="c")
-        # self.sheet.align_columns(columns=3, align="e")
-        # self.sheet.create_dropdown(r="all", c=0, values=["Dropdown"] + [f"{i}" for i in range(15)])
-        # self.sheet.create_checkbox(r="all", c=1, checked=True, text="Checkbox")
-        # self.sheet.create_header_dropdown(c=0, values=["Header Dropdown"] + [f"{i}" for i in range(15)])
-        # self.sheet.create_header_checkbox(c=1, checked=True, text="Header Checkbox")
-        # self.sheet.align_cells(5, 0, align="c")
-        # self.sheet.highlight_cells(5, 0, bg="gray50", fg="blue")
-        # self.sheet.highlight_cells(17, canvas="index", bg="yellow", fg="black")
-        # self.sheet.highlight_cells(12, 1, bg="gray90", fg="purple")
-        # for r in range(len(colors)):
-        #     self.sheet.highlight_cells(row=r, column=3, fg=colors[r])
-        #     self.sheet.highlight_cells(row=r, column=4, bg=colors[r], fg="black")
-        #     self.sheet.highlight_cells(row=r, column=5, bg=colors[r], fg="purple")
-        # self.sheet.highlight_cells(column=5, canvas="header", bg="white", fg="purple")
+        self.sheet.align_columns(columns=2, align="c")
+        self.sheet.align_columns(columns=3, align="e")
+        self.sheet.create_index_dropdown(r=0, values=["Dropdown"] + [f"{i}" for i in range(15)])
+        self.sheet.create_index_checkbox(r=3, checked=True, text="Checkbox")
+        self.sheet.create_dropdown(r="all", c=0, values=["Dropdown"] + [f"{i}" for i in range(15)])
+        self.sheet.create_checkbox(r="all", c=1, checked=True, text="Checkbox")
+        self.sheet.create_header_dropdown(c=0, values=["Header Dropdown"] + [f"{i}" for i in range(15)])
+        self.sheet.create_header_checkbox(c=1, checked=True, text="Header Checkbox")
+        self.sheet.align_cells(5, 0, align="c")
+        self.sheet.highlight_cells(5, 0, bg="gray50", fg="blue")
+        self.sheet.highlight_cells(17, canvas="index", bg="yellow", fg="black")
+        self.sheet.highlight_cells(12, 1, bg="gray90", fg="purple")
+        for r in range(len(colors)):
+            self.sheet.highlight_cells(row=r, column=3, fg=colors[r])
+            self.sheet.highlight_cells(row=r, column=4, bg=colors[r], fg="black")
+            self.sheet.highlight_cells(row=r, column=5, bg=colors[r], fg="purple")
+        self.sheet.highlight_cells(column=5, canvas="header", bg="white", fg="purple")
         self.sheet.align(n2a(2), align="c")
         self.sheet.align(n2a(3), align="e")
         self.sheet.dropdown(
