@@ -911,12 +911,14 @@ Keys:
         - `"data"` will be a `dict` where the keys are the old data indexes of the rows and the values are the data indexes they have moved to.
         - `"displayed"` will be a `dict` where the keys are the old displayed indexes of the rows and the values are the displayed indexes they have moved to.
         - If no rows have been moved the `dict` under `["moved"]["rows"]` will be empty.
+        - Note that if there are hidden rows the values for `"data"` will include all currently displayed row indexes and their new locations. If required and available, the values under `"displayed"` include only the directly moved rows, convert to data indexes using `Sheet.data_r()`.
     - For events `"begin_move_rows"` the point where rows will be moved to will be under the `event_data` key `"value"`.
 - Key **`["moved"]["columns"]`** if any columns have been moved by dragging and dropping or undoing/redoing of dragging and dropping columns this will be a `dict` with the following keys:
     - `{"data": {old data index: new data index, ...}, "displayed": {old displayed index: new displayed index, ...}}`
         - `"data"` will be a `dict` where the keys are the old data indexes of the columns and the values are the data indexes they have moved to.
         - `"displayed"` will be a `dict` where the keys are the old displayed indexes of the columns and the values are the displayed indexes they have moved to.
         - If no columns have been moved the `dict` under `["moved"]["columns"]` will be empty.
+        - Note that if there are hidden columns the values for `"data"` will include all currently displayed column indexes and their new locations. If required and available, the values under `"displayed"` include only the directly moved columns, convert to data indexes using `Sheet.data_c()`.
     - For events `"begin_move_columns"` the point where columns will be moved to will be under the `event_data` key `"value"`.
 - Key **`["added"]["rows"]`** if any rows have been added by the inbuilt popup menu insert rows or by a paste which expands the sheet then this will be a `dict` with the following keys:
     - `{"data_index": int, "displayed_index": int, "num": int, "displayed": []}`
@@ -3971,6 +3973,8 @@ if self.sheet.selected:
 
 ___
 
+#### **Get selected rows**
+
 ```python
 get_selected_rows(
     get_cells: bool = False,
@@ -3981,6 +3985,8 @@ get_selected_rows(
 
 ___
 
+#### **Get selected columns**
+
 ```python
 get_selected_columns(
     get_cells: bool = False,
@@ -3990,6 +3996,8 @@ get_selected_columns(
 ```
 
 ___
+
+#### **Get selected cells**
 
 ```python
 get_selected_cells(
@@ -4002,17 +4010,30 @@ get_selected_cells(
 
 ___
 
+#### **Generate selected cells**
+
+```python
+gen_selected_cells(
+    get_rows: bool = False,
+    get_columns: bool = False,
+) -> Generator[tuple[int, int]]
+```
+
+___
+
+#### **Get all selection boxes**
+
 ```python
 get_all_selection_boxes() -> tuple[tuple[int, int, int, int]]
 ```
 
 ___
 
+#### **Get all selection boxes and their types**
+
 ```python
 get_all_selection_boxes_with_types() -> list[tuple[tuple[int, int, int, int], str]]
 ```
-
-___
 
 Equivalent to `get_all_selection_boxes_with_types()` but shortened as `@property`.
 
