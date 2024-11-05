@@ -7,6 +7,7 @@
 - [Initialization Options](https://github.com/ragardner/tksheet/wiki/Version-7#initialization-options)
 ---
 - [Sheet Appearance](https://github.com/ragardner/tksheet/wiki/Version-7#sheet-appearance)
+- [Alternate Row Colors](https://github.com/ragardner/tksheet/wiki/Version-7#alternate-row-colors)
 - [Header and Index](https://github.com/ragardner/tksheet/wiki/Version-7#header-and-index)
 ---
 - [Bindings and Functionality](https://github.com/ragardner/tksheet/wiki/Version-7#bindings-and-functionality)
@@ -396,6 +397,7 @@ def __init__(
     treeview: bool = False,
     treeview_indent: str | int = "5",
     rounded_boxes: bool = True,
+    alternate_color: str = "",
     # colors
     outline_thickness: int = 0,
     outline_color: str = theme_light_blue["outline_color"],
@@ -624,6 +626,25 @@ Some scroll bar style options can only be changed on `Sheet()` initialization, o
     - `horizontal_scroll_arrowsize: str | int`
 
 ---
+# **Alternate Row Colors**
+
+For basic alternate row colors in the main table either:
+- Use the `Sheet()` initialization keyword argument `alternate_color` (`str`) or
+- Use the `set_options()` function with the keyword argument `alternate_color`
+
+Examples:
+
+```python
+set_options(alternate_color="#E2EAF4")
+```
+
+```python
+my_sheet = Sheet(parent, alternate_color="gray80")
+```
+
+Note that any cell, row or column highlights will display over alternate row colors.
+
+---
 # **Header and Index**
 
 #### **Set the header**
@@ -807,6 +828,9 @@ Parameters:
 	- `"shift_cell_select"`
 	- `"shift_row_select"`
 	- `"shift_column_select"`
+    - `"ctrl_cell_select"`
+    - `"ctrl_row_select"`
+    - `"ctrl_column_select"`
 	- `"deselect"`
 	- `"all_select_events", "select", "selectevents", "select_events"`
     - `"all_modified_events", "sheetmodified", "sheet_modified" "modified_events", "modified"`
@@ -958,7 +982,7 @@ Keys:
 - Key **`["deleted"]["displayed_columns"]`**  if any columns have been deleted by the inbuilt popup menu delete columns or by undoing a paste which added columns then this will be a `list`. This `list` stores the displayed columns (the columns that are showing when others are hidden) immediately prior to the change.
 - Key **`["deleted"]["displayed_rows"]`**  if any rows have been deleted by the inbuilt popup menu delete rows or by undoing a paste which added rows then this will be a `list`. This `list` stores the displayed rows (the rows that are showing when others are hidden) immediately prior to the change.
 - Key **`["named_spans"]`** This `dict` serves as storage for the `Sheet()`s named spans. Each value in the `dict` is a pickled `span` object.
-- Key **`["options"]`** This serves as storage for the `Sheet()`s options such as highlights, formatting, alignments, dropdown boxes, check boxes etc. It is a Python pickled `dict` where the values are the sheets internal cell/row/column options `dicts`.
+- Key **`["options"]`** This serves as storage for the `Sheet()`s options such as highlights, formatting, alignments, dropdown boxes, check boxes etc. It is a `dict` where the values are the sheets internal cell/row/column options `dicts`.
 - Key **`["selection_boxes"]`** the value of this is all selection boxes on the sheet in the form of a `dict` as shown below:
     - For every event except `"select"` events the selection boxes are those immediately prior to the modification, for `"select"` events they are the current selection boxes.
     - The layout is always: `"selection_boxes": {(start row, start column, up to but not including row, up to but not including column): selection box type}`.
@@ -3809,7 +3833,9 @@ formatter(
 
 This is the generic formatter options interface. You can use this to create your own custom formatters. The following options are available.
 
-**Note that all these options can also be passed to the `Sheet()` format functions as keyword arguments and are available as attributes for all formatters. You can provide functions of your own creation for all the below arguments which take functions if you require.**
+Note that all these options can also be passed to the `Sheet()` format functions as keyword arguments and are available as attributes for all formatters.
+
+You can also provide functions of your own creation for all the below arguments which take functions if you require.
 
 - `datatypes` (`list`) a list of datatypes that the formatter will accept. For example, `datatypes = [int, float]` will accept integers and floats.
 - `format_function` (`function`) a function that takes a string and returns a value of the desired datatype. For example, `format_function = int` will convert a string to an integer.
