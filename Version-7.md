@@ -1263,6 +1263,10 @@ undo_bindings
 redo_bindings
 delete_bindings
 select_all_bindings
+select_columns_bindings
+select_rows_bindings
+row_start_bindings
+table_start_bindings
 tab_bindings
 up_bindings
 right_bindings
@@ -1911,6 +1915,11 @@ Parameters:
 - `check_function` can be used to trigger a function when the user clicks a checkbox.
 - `text` displays text next to the checkbox in the cell, but will not be used as data, data will either be `True` or `False`.
 
+Notes:
+- To get the current checkbox value simply either:
+    - Get the cell data, more information [here](https://github.com/ragardner/tksheet/wiki/Version-7#getting-sheet-data).
+    - Use the parameter `check_function` with a function of your own creation to be called when the checkbox is set by the user.
+
 Example:
 ```python
 sheet["D"].checkbox(
@@ -2290,6 +2299,15 @@ data = self.sheet.get_data(
     self.sheet.span(":D", transposed=True)
 )
 ```
+
+#### **Get a single cells data**
+
+This is a higher performance method to get a single cells data which may be useful for example when performing a very large number of single cell data retrievals in a loop.
+
+```python
+get_cell_data(r: int, c: int, get_displayed: bool = False) -> object
+```
+- `get_displayed` (`bool`) when `True` retrieves the value that is displayed to the user in the sheet, not the underlying data.
 
 ___
 
@@ -3451,11 +3469,6 @@ checkbox(
     text: str = "",
 ) -> Span
 ```
-Notes:
-- `check_function` (`Callable`, `None`) requires either `None` or a function. The function you use needs at least one argument because when the checkbox is clicked it will send information to your function about the clicked checkbox.
-- Use `highlight_cells()` or rows or columns to change the color of the checkbox.
-- Check boxes are always left aligned despite any align settings.
-
 Parameters:
 - `key` (`CreateSpanTypes`) either a span or a type which can create a span. See [here](https://github.com/ragardner/tksheet/wiki/Version-7#creating-a-span) for more information on the types that can create a span.
 - `edit_data` when `True` edits the underlying cell data to either `checked` if `checked` is a `bool` or tries to convert the existing cell data to a `bool`.
@@ -3463,6 +3476,14 @@ Parameters:
 - `state` can be `"normal"` or `"disabled"`. If `"disabled"` then color will be same as table grid lines, else it will be the cells text color.
 - `check_function` can be used to trigger a function when the user clicks a checkbox.
 - `text` displays text next to the checkbox in the cell, but will not be used as data, data will either be `True` or `False`.
+
+Notes:
+- `check_function` (`Callable`, `None`) requires either `None` or a function. The function you use needs at least one argument because when the checkbox is set it will send information to your function about the clicked checkbox.
+- Use `highlight_cells()` or rows or columns to change the color of the checkbox.
+- Check boxes are always left aligned despite any align settings.
+- To get the current checkbox value simply either:
+    - Get the cell data, more information [here](https://github.com/ragardner/tksheet/wiki/Version-7#getting-sheet-data).
+    - Use the parameter `check_function` with a function of your own creation to be called when the checkbox is set by the user.
 
 Example:
 ```python
@@ -4424,6 +4445,35 @@ select_all(redraw: bool = True, run_binding_func: bool = True) -> Sheet
 
 ___
 
+Deselect a specific cell, row or column.
+
+```python
+deselect(
+    row: int | None | Literal["all"] = None,
+    column: int | None = None,
+    cell: tuple | None = None,
+    redraw: bool = True,
+) -> Sheet
+```
+- Leave parameters as `None`, or `row` as `"all"` to deselect everything.
+- Can also close text editors and open dropdowns.
+
+___
+
+Deselect any cell, row or column selection box conflicting with `rows` and/or `columns`.
+
+```python
+deselect_any(
+    rows: Iterator[int] | int | None,
+    columns: Iterator[int] | int | None,
+    redraw: bool = True,
+) -> Sheet
+```
+- Leave parameters as `None` to deselect everything.
+- Can also close text editors and open dropdowns.
+
+___
+
 ```python
 add_cell_selection(
     row: int,
@@ -4535,31 +4585,6 @@ ___
 
 ```python
 recreate_all_selection_boxes() -> Sheet
-```
-
-___
-
-Deselect a specific cell, row or column.
-
-```python
-deselect(
-    row: int | None | str = None,
-    column: int | None = None,
-    cell: tuple | None = None,
-    redraw: bool = True,
-) -> Sheet
-```
-
-___
-
-Deselect any cell, row or column selection box conflicting with `rows` and/or `columns`.
-
-```python
-deselect_any(
-    rows: Iterator[int] | int | None,
-    columns: Iterator[int] | int | None,
-    redraw: bool = True,
-) -> Sheet
 ```
 
 ---
@@ -5786,6 +5811,10 @@ undo_bindings
 redo_bindings
 delete_bindings
 select_all_bindings
+select_columns_bindings
+select_rows_bindings
+row_start_bindings
+table_start_bindings
 tab_bindings
 up_bindings
 right_bindings
